@@ -1,0 +1,70 @@
+/* Course map. The home page and every lesson's prev/next navigation read from this.
+   A lesson lives at <section.dir>/<lesson.dir>/index.html */
+window.COURSE = {
+  title: 'ML & LLM — A Visual Course',
+  sections: [
+    {
+      dir: '01-foundations',
+      title: 'ML Foundations',
+      tone: 'accent',
+      blurb: 'The small amount of math every LLM is built from: vectors, matrices, neurons and how a network learns.',
+      lessons: [
+        { dir: '01-vectors-and-dot-product', title: 'Vectors & the Dot Product', blurb: 'What a vector is, why everything in AI becomes a list of numbers, and how the dot product measures similarity.' },
+        { dir: '02-matrix-multiplication', title: 'Matrix Multiplication', blurb: 'Row times column, cell by cell. The single operation that does almost all the work inside an LLM.' },
+        { dir: '03-neurons-and-forward-pass', title: 'Neurons & the Forward Pass', blurb: 'A neuron is a weighted sum plus a bias. Stack them into layers and push numbers through.' },
+        { dir: '04-activations-and-softmax', title: 'Activations & Softmax', blurb: 'Why networks need non-linearity (ReLU, GELU), and how softmax turns raw scores into probabilities.' },
+        { dir: '05-loss-and-gradient-descent', title: 'Loss & Gradient Descent', blurb: 'Measuring how wrong a prediction is (cross-entropy) and walking downhill to make it less wrong.' },
+        { dir: '06-backpropagation', title: 'Backpropagation', blurb: 'The chain rule, step by step: how every weight learns how much it was to blame.' },
+      ],
+    },
+    {
+      dir: '02-llm',
+      title: 'Large Language Models',
+      tone: 'purple',
+      blurb: 'Open up a transformer and follow one sentence all the way from text to the next predicted word.',
+      lessons: [
+        { dir: '01-what-is-an-llm', title: 'What Is an LLM?', blurb: 'The big picture: a machine that predicts the next token, over and over. The whole pipeline in one view.' },
+        { dir: '02-tokenization', title: 'Tokenization (BPE)', blurb: 'How text is cut into tokens and turned into integer IDs, with byte-pair encoding built merge by merge.' },
+        { dir: '03-embeddings', title: 'Token Embeddings', blurb: 'Token ID → row lookup in the embedding matrix. Why similar words end up near each other.' },
+        { dir: '04-positional-encoding', title: 'Positional Encoding', blurb: 'Attention has no sense of order by itself. How position information is added (sinusoidal, learned, RoPE).' },
+        { dir: '05-self-attention', title: 'Self-Attention (Q, K, V)', blurb: 'Every matrix multiply of attention with real numbers: queries, keys, values, scores, softmax, output.' },
+        { dir: '06-multi-head-and-causal-attention', title: 'Multi-Head & Causal Attention', blurb: 'Several attention heads in parallel, and the mask that stops a token from seeing the future.' },
+        { dir: '07-transformer-block', title: 'The Transformer Block', blurb: 'Attention + feed-forward network + residual connections + layer norm, stacked N times.' },
+        { dir: '08-generation-and-sampling', title: 'Generation & Sampling', blurb: 'From the final vector to logits to the next token: greedy, temperature, top-k and top-p.' },
+        { dir: '09-kv-cache-and-context-window', title: 'KV Cache & Context Window', blurb: 'Why generation reuses past keys and values, and what a context window limit really is.' },
+        { dir: '10-training-an-llm', title: 'Training an LLM', blurb: 'Pre-training on next-token prediction, then instruction tuning, RLHF and LoRA fine-tuning.' },
+      ],
+    },
+    {
+      dir: '03-rag',
+      title: 'Retrieval-Augmented Generation',
+      tone: 'green',
+      blurb: 'Give an LLM your own documents: follow a file from upload, through chunks and vectors, into the answer.',
+      lessons: [
+        { dir: '01-why-rag', title: 'Why RAG?', blurb: 'Knowledge cutoffs, hallucinations and private data. RAG vs fine-tuning vs long context.' },
+        { dir: '02-loading-and-chunking', title: 'Loading & Chunking Documents', blurb: 'How a PDF becomes clean text and then chunks: fixed-size, overlap, recursive and semantic splitting.' },
+        { dir: '03-embeddings-and-similarity', title: 'Embedding Models & Similarity', blurb: 'Turning a chunk into one vector, and cosine similarity between a question and every chunk.' },
+        { dir: '04-vector-databases', title: 'Vector Databases & ANN Search', blurb: 'Storing millions of vectors and finding the nearest ones fast: flat search, IVF and HNSW.' },
+        { dir: '05-retrieval-and-generation', title: 'Retrieve, Augment, Generate', blurb: 'The full request path: question → embedding → top-k chunks → prompt template → grounded answer with citations.' },
+        { dir: '06-advanced-retrieval', title: 'Advanced Retrieval', blurb: 'Hybrid search with BM25, re-ranking with cross-encoders, query rewriting and metadata filters.' },
+        { dir: '07-evaluating-rag', title: 'Evaluating RAG', blurb: 'Measuring retrieval (recall@k, MRR) and answers (faithfulness, relevance) so you know it works.' },
+      ],
+    },
+    {
+      dir: '04-agentic-ai',
+      title: 'Agentic AI',
+      tone: 'orange',
+      blurb: 'LLMs that act: tool calls, reasoning loops, memory, MCP and teams of agents — every message shown.',
+      lessons: [
+        { dir: '01-what-is-an-agent', title: 'From Chatbot to Agent', blurb: 'What makes something an agent: an LLM in a loop with tools, a goal and a stopping condition.' },
+        { dir: '02-tool-calling', title: 'Tool Calling, Step by Step', blurb: 'Tool schemas, the model emitting a tool call, your code running it, and the result going back in.' },
+        { dir: '03-react-loop', title: 'The ReAct Loop', blurb: 'Reason → Act → Observe, repeated. A full multi-step trace with every message in the context window.' },
+        { dir: '04-planning', title: 'Planning & Task Decomposition', blurb: 'Plan-and-execute, breaking a goal into sub-tasks, re-planning when a step fails.' },
+        { dir: '05-memory', title: 'Agent Memory', blurb: 'Short-term memory (the context window), summarisation, and long-term memory stored in a vector DB.' },
+        { dir: '06-mcp', title: 'Model Context Protocol (MCP)', blurb: 'One standard plug for tools: hosts, clients, servers, and the JSON-RPC messages between them.' },
+        { dir: '07-multi-agent-systems', title: 'Multi-Agent Systems', blurb: 'Orchestrators and sub-agents, hand-offs, and when several agents beat one.' },
+        { dir: '08-guardrails-and-evaluation', title: 'Guardrails & Evaluating Agents', blurb: 'Prompt injection, permissions, human-in-the-loop, and how to test an agent before you trust it.' },
+      ],
+    },
+  ],
+};
