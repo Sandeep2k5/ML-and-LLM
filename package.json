@@ -1,0 +1,15 @@
+{
+  "name": "ml-and-llm-visual-course",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Animated, step-by-step lessons on ML foundations, LLMs, RAG and agentic AI. The site itself is plain HTML/CSS/JS with no build step; these dev dependencies are only for the authoring tools in tools/.",
+  "scripts": {
+    "check": "node tools/check.mjs",
+    "check:strict": "node tools/check.mjs --strict",
+    "shot": "node tools/shot.mjs",
+    "record": "node tools/record.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}
