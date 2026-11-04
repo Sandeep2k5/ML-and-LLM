@@ -486,7 +486,7 @@
           return [
             title('Hidden layers bend, output layers decide'),
             S.box({ key: 'r0', x: 90, y: 100, w: 230, h: 300, text: '', tone: 'neutral', label: 'input', style: 'background:transparent' }),
-            S.box({ key: 'h0', x: 110, y: 130, w: 190, h: 60, text: 'x', tone: 'accent', mono: true, bold: true, size: 16 }),
+            S.box({ key: 'h0', x: 110, y: 220, w: 190, h: 60, text: 'x', tone: 'accent', mono: true, bold: true, size: 16 }),
             S.box({ key: 'h1', x: 380, y: 100, w: 250, h: 300, text: '', tone: 'purple', label: 'hidden layers', style: 'background:transparent' }),
             S.box({ key: 'hl0', x: 400, y: 130, w: 210, h: 60, text: 'ReLU', tone: 'orange', bold: true, sub: 'classic MLPs, CNNs' }),
             S.box({ key: 'hl1', x: 400, y: 230, w: 210, h: 60, text: 'GELU', tone: 'purple', bold: true, sub: 'GPT-2, BERT' }),
@@ -539,7 +539,7 @@
         scene: function () {
           return softmaxStage({ ex: { values: EX, digits: 3 }, pb: { values: PR, hl: 0, label: 'probabilities (sum = 1.000)' } }).concat([
             title('Divide by the sum: e^zᵢ / Σ e^z'),
-            S.box({ key: 'sum', x: 512, y: 280, anchor: 'center', w: 260, h: 46, text: 'Σ = ' + f(ESUM, 3), tone: 'orange', mono: true, bold: true, size: 16 }),
+            S.box({ key: 'sum', x: 490, y: 290, anchor: 'center', w: 190, h: 46, text: 'Σ = ' + f(ESUM, 3), tone: 'orange', mono: true, bold: true, size: 16 }),
             S.arrow({ key: 'asum', from: 'ex@bottom', to: 'sum@top', tone: 'orange' }),
             S.arrow({ key: 'adiv', from: 'sum@right', to: 'pb@left', tone: 'green', label: '÷ Σ', width: 2.2 }),
             cap(CL.map(function (c, i) { return c + ' ' + f(EX[i], 3) + '/' + f(ESUM, 3) + ' = ' + f(PR[i], 3); }).join('    '), 470, 860)
@@ -683,7 +683,7 @@
           return [
             title('torch: functions, layers, and dim=-1'),
             S.code({
-              key: 'code', x: 60, y: 70, w: 880, h: 440, title: 'activations_torch.py', lang: 'py', hl: [12, 15, 16],
+              key: 'code', x: 60, y: 70, w: 880, h: 440, title: 'activations_torch.py', lang: 'py', hl: [12, 16, 17],
               code: 'import torch\nimport torch.nn.functional as F\n\n' +
                 'z1 = torch.tensor([0.1, -0.3, 1.25])\n' +
                 'torch.relu(z1)          # tensor([0.1000, 0.0000, 1.2500])\n' +
@@ -703,7 +703,7 @@
         chapter: 'In code & in LLMs',
         title: 'Softmax picks the next word in an LLM',
         text: '<p>An LLM\'s last layer is exactly this, at scale. For the sentence <b>"the cat sat on the"</b>, the model produces one logit for <b>every token in its vocabulary</b>, and softmax turns them into a probability for each possible next token.</p>' +
-          '<p>With our 8-token toy vocabulary the logits are <code>[' + VLOG.map(f).join(', ') + ']</code>, and softmax gives <span class="c-green">"mat" ' + f(VPR[5] * 100, 1) + '%</span>, "dog" ' + f(VPR[6] * 100, 1) + '%, and the rest smaller shares — summing to 1.</p>' +
+          '<p>With our 8-token toy vocabulary the logits are <code>[' + VLOG.map(function (v) { return f(v, 1); }).join(', ') + ']</code>, and softmax gives <span class="c-green">"mat" ' + f(VPR[5] * 100, 1) + '%</span>, "dog" ' + f(VPR[6] * 100, 1) + '%, and the rest smaller shares — summing to 1.</p>' +
           '<div class="note scale">GPT-2 has a vocabulary of 50,257 tokens, so its final softmax turns 50,257 logits into 50,257 probabilities — for every token it generates. Softmax also appears inside every attention layer, deciding how much each word looks at each other word (section 2).</div>',
         scene: function () {
           var top = VPR.indexOf(Math.max.apply(null, VPR));
