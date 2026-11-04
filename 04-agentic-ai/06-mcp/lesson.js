@@ -18,11 +18,11 @@
     type: 'object',
     properties: {
       city: { type: 'string' },
-      date: { type: 'string', description: "'today', 'tomorrow' or YYYY-MM-DD" }
+      date: { type: 'string', description: 'today, tomorrow or YYYY-MM-DD' }
     },
     required: ['city', 'date']
   };
-  var TOOLDEF = { name: 'get_weather', description: 'Get the weather forecast for a city on a date.', inputSchema: SCHEMA };
+  var TOOLDEF = { name: 'get_weather', description: 'Weather forecast for a city on a date.', inputSchema: SCHEMA };
 
   var MSG = {
     initReq: { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: VERSION, capabilities: { elicitation: {} }, clientInfo: { name: 'travel-agent', version: '1.0.0' } } },
@@ -39,11 +39,16 @@
   };
 
   /* pretty JSON, but keep short leaf objects / arrays on one line so cards stay compact */
+  function inl(v) {
+    if (Array.isArray(v)) return '[' + v.map(inl).join(', ') + ']';
+    if (v && typeof v === 'object') return '{' + Object.keys(v).map(function (k) { return JSON.stringify(k) + ': ' + inl(v[k]); }).join(', ') + '}';
+    return JSON.stringify(v);
+  }
   function pj(obj, inlineWidth) {
     inlineWidth = inlineWidth || 56;
     function fmt(v, ind) {
-      var one = JSON.stringify(v);
-      if (v === null || typeof v !== 'object' || one.length + ind.length <= inlineWidth) return one.replace(/":/g, '": ').replace(/,"/g, ', "');
+      var one = inl(v);
+      if (v === null || typeof v !== 'object' || one.length + ind.length <= inlineWidth) return one;
       var pad = ind + '  ';
       if (Array.isArray(v)) return '[\n' + v.map(function (x) { return pad + fmt(x, pad); }).join(',\n') + '\n' + ind + ']';
       return '{\n' + Object.keys(v).map(function (k) { return pad + JSON.stringify(k) + ': ' + fmt(v[k], pad); }).join(',\n') + '\n' + ind + '}';
@@ -81,9 +86,15 @@
     }
     return out;
   }
+  /* 1-based line numbers of the lines containing any of the given substrings */
+  function linesWith(code, subs) {
+    var out = [];
+    code.split('\n').forEach(function (l, i) { if (subs.some(function (s) { return l.indexOf(s) >= 0; })) out.push(i + 1); });
+    return out;
+  }
   function msgCard(S, code, o) {
     o = o || {};
-    return S.code({ key: 'msg', x: o.x == null ? 130 : o.x, y: o.y == null ? 240 : o.y, w: o.w || 740, h: o.h || 330, lang: 'json', title: o.title || '', size: o.size || 13, hl: o.hl, code: code });
+    return S.code({ key: 'msg', x: o.x == null ? 130 : o.x, y: o.y == null ? 240 : o.y, w: o.w || 740, h: o.h || 330, lang: 'json', title: o.title || '', size: o.size || 13, hl: o.find ? linesWith(code, o.find) : o.hl, code: code });
   }
 
   /* ---- the full sequence, for the interactive ladder ---- */
@@ -251,13 +262,13 @@
         scene: function (S) {
           return [
             title('Same messages, two kinds of pipe'),
-            S.region({ key: 'tl', x: 40, y: 90, w: 440, h: 360, title: 'stdio · local', tone: 'accent' }),
+            S.region({ key: 'tl', x: 40, y: 90, w: 440, h: 300, title: 'stdio · local', tone: 'accent' }),
             S.box({ key: 'cli', x: 70, y: 150, w: 150, h: 70, text: 'MCP client', tone: 'accent', bold: true }),
             S.box({ key: 'srv', x: 300, y: 150, w: 150, h: 70, text: 'python\nweather_server.py', tone: 'yellow', mono: true, size: 12.5 }),
             S.arrow({ key: 'st1', points: ['cli@right', 'srv@left'], tone: 'orange', flow: true, label: 'stdin', labelDy: -12 }),
             S.arrow({ key: 'st2', points: [[300, 205], [228, 205]], tone: 'green', flow: true, label: 'stdout', labelDy: 14 }),
             S.text({ key: 'stn', x: 260, y: 290, anchor: 'top', w: 380, cls: 'wrap center neutraltext', size: 13.5, text: 'The host starts the server as a subprocess. Messages are newline-delimited JSON. Runs with your permissions on your machine.' }),
-            S.region({ key: 'tr', x: 520, y: 90, w: 440, h: 360, title: 'Streamable HTTP · remote', tone: 'teal' }),
+            S.region({ key: 'tr', x: 520, y: 90, w: 440, h: 300, title: 'Streamable HTTP · remote', tone: 'teal' }),
             S.box({ key: 'cli2', x: 550, y: 150, w: 150, h: 70, text: 'MCP client', tone: 'accent', bold: true }),
             S.box({ key: 'srv2', x: 780, y: 150, w: 150, h: 70, text: 'mcp.example.com\n/mcp', tone: 'yellow', mono: true, size: 12.5 }),
             S.arrow({ key: 'ht1', points: ['cli2@right', 'srv2@left'], tone: 'orange', flow: true, label: 'POST', labelDy: -12 }),
@@ -292,7 +303,7 @@
           '<p>The result here is a list of tools — we will read it properly in the discovery chapter.</p>',
         scene: function (S) {
           return [title('A response')].concat(band(S, { label: 'response', dir: 'left', wireTone: 'green', glowSrv: true }), [
-            msgCard(S, pj(MSG.listRes, 60), { title: 'server → client · response to id 2', h: 330, size: 12.5, hl: [3] })
+            msgCard(S, pj(MSG.listRes, 84), { title: 'server → client · response to id 2', y: 232, h: 342, size: 11.5, find: ['"id"'] })
           ]);
         }
       },
@@ -305,7 +316,7 @@
           '<div class="note warn">A protocol error (bad method, malformed JSON) is a JSON-RPC <code>error</code>. A tool that ran but failed — say the forecast API was down — is a normal <code>result</code> with <code>"isError": true</code>, so the model can read what went wrong and try something else.</div>',
         scene: function (S) {
           return [title('Two more message shapes')].concat(band(S, { wire: false }), [
-            S.code({ key: 'msg', x: 40, y: 250, w: 450, h: 190, lang: 'json', title: 'error response', size: 13, code: pj(MSG.err, 40) }),
+            S.code({ key: 'msg', x: 40, y: 250, w: 450, h: 205, lang: 'json', title: 'error response', size: 13, code: pj(MSG.err, 40) }),
             S.code({ key: 'msg2', x: 520, y: 250, w: 440, h: 130, lang: 'json', title: 'notification (no id, no reply)', size: 13, code: pj(MSG.changed, 40) }),
             S.text({ key: 'n', x: 740, y: 410, anchor: 'top', w: 420, cls: 'wrap center neutraltext', size: 13.5, text: 'Request → response, or fire-and-forget notification. That is all of JSON-RPC.' })
           ]);
@@ -322,7 +333,7 @@
           '<li><code>clientInfo</code> — name and version, for logs and debugging.</li></ul>',
         scene: function (S) {
           return [title('Handshake 1/3: initialize')].concat(band(S, { label: 'initialize', glowCli: true }), [
-            msgCard(S, pj(MSG.initReq, 64), { title: 'client → server · request id 1', hl: [5, 6, 7] })
+            msgCard(S, pj(MSG.initReq, 64), { title: 'client → server · request id 1', find: ['protocolVersion', 'capabilities', 'clientInfo'] })
           ]);
         }
       },
@@ -335,7 +346,7 @@
         deeper: '<p>If the server does not support the client\'s requested version, it answers with a version it does support. If the client cannot speak that one either, it disconnects. In practice SDKs handle all of this for you.</p>',
         scene: function (S) {
           return [title('Handshake 2/3: capabilities')].concat(band(S, { label: 'result', dir: 'left', wireTone: 'green', glowSrv: true }), [
-            msgCard(S, pj(MSG.initRes, 64), { title: 'server → client · response to id 1', hl: [5] })
+            msgCard(S, pj(MSG.initRes, 64), { title: 'server → client · response to id 1', find: ['capabilities'] })
           ]);
         }
       },
@@ -362,7 +373,7 @@
           '<p>This is exactly the tool schema you wrote by hand in the tool-calling lesson — except now the <b>server</b> wrote it, and any host can fetch it.</p>',
         scene: function (S) {
           return [title('Discovery: tools/list')].concat(band(S, { label: 'result: tools', dir: 'left', wireTone: 'green', glowSrv: true }), [
-            msgCard(S, pj(MSG.listRes, 60), { title: 'server → client · response to id 2', size: 12.5, hl: [6, 7, 8] })
+            msgCard(S, pj(MSG.listRes, 84), { title: 'server → client · response to id 2', y: 232, h: 342, size: 11.5, find: ['"name"', '"description": "Weather', 'inputSchema'] })
           ]);
         }
       },
@@ -377,8 +388,8 @@
         scene: function (S) {
           return [
             title('MCP schema → model tool definition'),
-            S.code({ key: 'msg', x: 30, y: 90, w: 450, h: 340, lang: 'json', title: 'MCP · tools/list entry', size: 12, code: pj(TOOLDEF, 44), hl: [4] }),
-            S.code({ key: 'msg2', x: 520, y: 90, w: 450, h: 340, lang: 'json', title: 'LLM API · tools[0]', size: 12, code: pj(LLMTOOL, 44), hl: [4] }),
+            S.code({ key: 'msg', x: 30, y: 90, w: 450, h: 340, lang: 'json', title: 'MCP · tools/list entry', size: 12, code: pj(TOOLDEF, 44), hl: linesWith(pj(TOOLDEF, 44), ['inputSchema']) }),
+            S.code({ key: 'msg2', x: 520, y: 90, w: 450, h: 340, lang: 'json', title: 'LLM API · tools[0]', size: 12, code: pj(LLMTOOL, 44), hl: linesWith(pj(LLMTOOL, 44), ['input_schema']) }),
             S.arrow({ key: 'tr', from: 'msg@right', to: 'msg2@left', tone: 'orange', width: 2.5, gap: 4 }),
             S.box({ key: 'merge', x: 500, y: 500, anchor: 'center', w: 700, h: 56, text: 'tools = weather server\'s + restaurants server\'s  →  one list for the model', tone: 'purple', size: 14 })
           ];
@@ -395,7 +406,7 @@
           return [title('1 · The model emits tool_use')].concat(band(S, { wire: false, glowLlm: true }), [
             S.box({ key: 'umsg', x: 60, y: 250, w: 380, h: 50, text: 'user: Should I take an umbrella in Paris tomorrow?', tone: 'accent', size: 13.5 }),
             S.arrow({ key: 'u2l', from: 'umsg@top', to: 'llm@bottom', tone: 'accent' }),
-            msgCard(S, pj(TOOLUSE, 60), { title: 'LLM → host · tool_use block (API format, not MCP)', x: 130, y: 340, h: 230, hl: [3, 4] })
+            msgCard(S, pj(TOOLUSE, 60), { title: 'LLM → host · tool_use block (API format, not MCP)', x: 130, y: 340, h: 230, find: ['"name"', '"input"'] })
           ]);
         }
       },
@@ -406,7 +417,7 @@
           '<p>The client wraps the call as a JSON-RPC request: method <code>tools/call</code>, id 3, with the tool <code>name</code> and the model\'s <code>arguments</code> copied straight from the <code>tool_use</code> input.</p>',
         scene: function (S) {
           return [title('2 · tools/call')].concat(band(S, { label: 'tools/call', glowCli: true }), [
-            msgCard(S, pj(MSG.callReq, 60), { title: 'client → server · request id 3', h: 260, hl: [5, 6] })
+            msgCard(S, pj(MSG.callReq, 60), { title: 'client → server · request id 3', h: 260, find: ['"name"', '"arguments"'] })
           ]);
         }
       },
@@ -432,7 +443,7 @@
         deeper: '<p>Servers may also return <code>structuredContent</code> — the same data as a real JSON object — and declare an <code>outputSchema</code> in <code>tools/list</code>, so code (not just the model) can rely on the shape of the result.</p>',
         scene: function (S) {
           return [title('4 · The tool result')].concat(band(S, { label: 'result', dir: 'left', wireTone: 'green', glowSrv: true }), [
-            msgCard(S, pj(MSG.callRes, 60), { title: 'server → client · response to id 3', h: 280, hl: [8] })
+            msgCard(S, pj(MSG.callRes, 60), { title: 'server → client · response to id 3', h: 280, size: 12, find: ['"content"', '"text"', 'isError'] })
           ]);
         }
       },
@@ -573,9 +584,9 @@
           return [
             title('weather_server.py'),
             S.code({ key: 'srvcode', x: 30, y: 80, w: 560, h: 310, lang: 'py', title: 'weather_server.py', size: 13, hl: [5, 6, 7],
-              code: 'from mcp.server.fastmcp import FastMCP\n\nmcp = FastMCP("weather")\n\n@mcp.tool()\ndef get_weather(city: str, date: str) -> dict:\n    """Get the weather forecast for a city on a date."""\n    return {"city": city, "date": date,\n            "rain_prob": 0.8, "temp_c": 14}\n\nif __name__ == "__main__":\n    mcp.run()          # stdio transport' }),
+              code: 'from mcp.server.fastmcp import FastMCP\n\nmcp = FastMCP("weather")\n\n@mcp.tool()\ndef get_weather(city: str, date: str) -> dict:\n    """Weather forecast for a city on a date."""\n    return {"city": city, "date": date,\n            "rain_prob": 0.8, "temp_c": 14}\n\nif __name__ == "__main__":\n    mcp.run()          # stdio transport' }),
             S.code({ key: 'msg', x: 620, y: 80, w: 350, h: 310, lang: 'json', title: 'generated tool entry', size: 11.5,
-              code: pj({ name: 'get_weather', description: 'Get the weather forecast for a city on a date.', inputSchema: { type: 'object', properties: { city: { type: 'string' }, date: { type: 'string' } }, required: ['city', 'date'] } }, 34) }),
+              code: pj({ name: 'get_weather', description: 'Weather forecast for a city on a date.', inputSchema: { type: 'object', properties: { city: { type: 'string' }, date: { type: 'string' } }, required: ['city', 'date'] } }, 34) }),
             S.arrow({ key: 'gen', from: 'srvcode@right', to: 'msg@left', tone: 'orange', width: 2.5, gap: 4, label: 'derived', labelDy: -12 }),
             S.text({ key: 'n', x: 500, y: 430, anchor: 'top', w: 820, cls: 'wrap center neutraltext', size: 14, text: 'name ← function name   ·   description ← docstring   ·   inputSchema ← type hints. No JSON written by hand.' })
           ];

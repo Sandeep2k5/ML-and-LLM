@@ -84,11 +84,11 @@
     var gap = opts.gap == null ? 8 : opts.gap, size = opts.size || 15, cw = opts.cw || (size * 0.62);
     var widths = list.map(function (it) { var t = typeof it === 'string' ? it : it.t; return Math.max(opts.minW || 30, t.length * cw + 22); });
     var total = widths.reduce(function (a, b) { return a + b; }, 0) + gap * (list.length - 1);
-    var x = (opts.cx == null ? 500 : opts.cx) - total / 2, out = [];
+    var x = opts.left != null ? opts.left : (opts.cx == null ? 500 : opts.cx) - total / 2, out = [];
     list.forEach(function (it, i) {
       var t = typeof it === 'string' ? it : it.t;
       var p = { key: prefix + i, x: x, y: y, w: widths[i], h: Math.ceil(size * 1.3) + 10, text: t, size: size, tone: (it.tone) || opts.tone || 'accent', delay: opts.stagger ? i * opts.stagger : undefined };
-      if (it.sub != null) p.sub = it.sub;
+      if (typeof it === 'object' && it.sub != null) p.sub = it.sub;
       if (opts.from) p.from = opts.from;
       if (it.glow) p.glow = true;
       if (it.dim) p.dim = true;
@@ -159,12 +159,11 @@
       if (r > upto) return;
       var y = 140 + r * 92;
       var label = r === 0 ? 'split into characters' : 'apply rule ' + (s.merge + 1) + ':  ' + MERGES[s.merge].a + ' + ' + MERGES[s.merge].b;
-      out.push(S.text({ key: 'el' + r, x: 120, y: y + 17, anchor: 'left', text: label, size: 14, bold: r > 0, tone: r > 0 ? 'orange' : 'muted' }));
+      out.push(S.text({ key: 'el' + r, x: 440, y: y + 17, anchor: 'right', text: label, size: 14, bold: r > 0, tone: r > 0 ? 'orange' : 'muted' }));
       s.pcs.forEach(function (p) {
         out.push(S.token({ key: 'e' + r + '_' + p.s, x: 470 + p.s * CW, y: y, w: p.t.length * CW - 6, h: 34, text: p.t, size: 16,
           tone: p.fresh && r > 0 ? 'orange' : (p.t.length > 1 ? 'purple' : 'neutral'), glow: !!(p.fresh && r > 0), from: r > 0 ? ('e' + (r - 1) + '_' + p.s) : undefined }));
       });
-      if (r > 0) out.push(S.arrow({ key: 'ea' + r, from: 'e' + (r - 1) + '_0@left', to: 'e' + r + '_0@left', points: null, tone: 'muted' }));
     });
     var last = st[st.length - 1].pcs;
     if (upto >= st.length - 1) {
@@ -227,7 +226,7 @@
         scene: function () {
           return [
             title('Word-level: short, but brittle'),
-            rowTokens('wa', ['the', 'cat', 'sat', 'on', 'the'], 130, { size: 17, sub: true }),
+            rowTokens('wa', ['the', 'cat', 'sat', 'on', 'the'], 130, { size: 17 }),
             S.text({ key: 'wal', x: 500, y: 188, anchor: 'top', text: '5 tokens, all in the vocabulary', size: 14, tone: 'green', bold: true, cls: 'center' }),
             S.token({ key: 'raw2', x: 500, y: 280, anchor: 'center', text: '"the cats napped"', size: 17, tone: 'accent' }),
             rowTokens('wb', [{ t: 'the', tone: 'accent' }, { t: '<unk>', tone: 'red' }, { t: '<unk>', tone: 'red' }], 340, { size: 17 }),
@@ -266,16 +265,17 @@
         scene: function () {
           return [
             title('Subword tokens: real GPT-4 splits'),
-            S.text({ key: 'sw0', x: 140, y: 120, anchor: 'right', text: '"tokenization"', size: 15, mono: true, tone: 'muted' }),
-            rowTokens('s0', [{ t: 'token', tone: 'purple' }, { t: 'ization', tone: 'purple' }], 104, { cx: 340, size: 16 }),
-            S.text({ key: 'sw1', x: 140, y: 190, anchor: 'right', text: '"unbelievable"', size: 15, mono: true, tone: 'muted' }),
-            rowTokens('s1', [{ t: 'un', tone: 'purple' }, { t: 'belie', tone: 'purple' }, { t: 'vable', tone: 'purple' }], 174, { cx: 360, size: 16 }),
-            S.text({ key: 'sw2', x: 140, y: 260, anchor: 'right', text: '"strawberry"', size: 15, mono: true, tone: 'muted' }),
-            rowTokens('s2', [{ t: 'str', tone: 'purple' }, { t: 'aw', tone: 'purple' }, { t: 'berry', tone: 'purple' }], 244, { cx: 340, size: 16 }),
-            S.text({ key: 'sw3', x: 140, y: 330, anchor: 'right', text: '"the cat sat"', size: 15, mono: true, tone: 'muted' }),
-            rowTokens('s3', [{ t: 'the', tone: 'purple' }, { t: '␣cat', tone: 'purple' }, { t: '␣sat', tone: 'purple' }], 314, { cx: 350, size: 16 }),
-            S.box({ key: 'tbl', x: 760, y: 220, anchor: 'center', w: 330, h: 170, mono: true, size: 14, tone: 'neutral', label: 'the trade-off',
-              text: '          vocab     length\nwords     huge      short\nchars     ~100      long\nsubwords  50k–200k  short\n                    + no <unk>' }),
+            S.text({ key: 'sw0', x: 160, y: 120, anchor: 'right', text: '"tokenization"', size: 15, mono: true, tone: 'muted' }),
+            rowTokens('s0', [{ t: 'token', tone: 'purple' }, { t: 'ization', tone: 'purple' }], 104, { left: 180, size: 16 }),
+            S.text({ key: 'sw1', x: 160, y: 190, anchor: 'right', text: '"unbelievable"', size: 15, mono: true, tone: 'muted' }),
+            rowTokens('s1', [{ t: 'un', tone: 'purple' }, { t: 'belie', tone: 'purple' }, { t: 'vable', tone: 'purple' }], 174, { left: 180, size: 16 }),
+            S.text({ key: 'sw2', x: 160, y: 260, anchor: 'right', text: '"strawberry"', size: 15, mono: true, tone: 'muted' }),
+            rowTokens('s2', [{ t: 'str', tone: 'purple' }, { t: 'aw', tone: 'purple' }, { t: 'berry', tone: 'purple' }], 244, { left: 180, size: 16 }),
+            S.text({ key: 'sw3', x: 160, y: 330, anchor: 'right', text: '"the cat sat"', size: 15, mono: true, tone: 'muted' }),
+            rowTokens('s3', [{ t: 'the', tone: 'purple' }, { t: '␣cat', tone: 'purple' }, { t: '␣sat', tone: 'purple' }], 314, { left: 180, size: 16 }),
+            S.matrix({ key: 'tbl', x: 590, y: 130, data: [['huge', 'short'], ['~100', 'long'], ['50k–200k', 'short']], cell: 110, cellH: 40, gap: 4, tone: 'neutral', label: 'the trade-off',
+              rowLabels: ['words', 'chars', 'subwords'], rowLabelW: 90, colLabels: ['vocab size', 'text length'], hl: { rows: [2], tone: 'green' }, bracket: false }),
+            S.text({ key: 'tbln', x: 765, y: 330, anchor: 'top', cls: 'center', size: 14, tone: 'green', bold: true, text: 'subwords: short texts and never <unk>' }),
             note('The common words in the last row each come out as one token. Only rarer words get split.', 430, 700)
           ];
         }
@@ -403,7 +403,7 @@
       {
         chapter: 'Building BPE',
         title: 'Count every adjacent pair',
-        text: '<p>Now count every pair of neighbouring pieces, weighted by how often the word occurs. "a+t" appears inside cat (×2), sat (×2) and mat (×2), so its count is <b>' + PAIRS[0][0].n + '</b>... wait, check the bars: "a+t" is ' + (function () { var f = PAIRS[0].filter(function (p) { return p.a === 'a' && p.b === 't'; })[0]; return f.n; })() + '.</p>' +
+        text: '<p>Now count every pair of neighbouring pieces, weighted by how often the word occurs. "a+t" appears inside cat (×2), sat (×2) and mat (×2), so its count is 2 + 2 + 2 = <b>' + PAIRS[0].filter(function (p) { return p.a === 'a' && p.b === 't'; })[0].n + '</b>.</p>' +
           '<p>"t+h" and "h+e" both come only from "the", which occurs 5 times, so each scores 5.</p>' +
           '<p>The <span class="c-orange">highlighted</span> bar is the winner: the most frequent pair in the whole corpus. When two pairs tie, the one seen first wins. Any fixed rule works, as long as training and encoding agree.</p>',
         scene: function () {
@@ -613,12 +613,12 @@
         scene: function () {
           return [
             title('Tokens hide the letters'),
-            S.text({ key: 'q1', x: 150, y: 150, anchor: 'right', text: '"strawberry"', size: 15, mono: true, tone: 'muted' }),
-            rowTokens('k1', [{ t: 'str', tone: 'purple', sub: '496' }, { t: 'aw', tone: 'purple', sub: '675' }, { t: 'berry', tone: 'purple', sub: '15717' }], 132, { cx: 360, size: 17 }),
-            S.text({ key: 'q2', x: 150, y: 250, anchor: 'right', text: '" strawberry"', size: 15, mono: true, tone: 'muted' }),
-            rowTokens('k2', [{ t: '␣strawberry', tone: 'orange', sub: '73700', glow: true }], 232, { cx: 330, size: 17 }),
-            S.text({ key: 'q3', x: 150, y: 350, anchor: 'right', text: '"12345"', size: 15, mono: true, tone: 'muted' }),
-            rowTokens('k3', [{ t: '123', tone: 'purple', sub: '4513' }, { t: '45', tone: 'purple', sub: '1774' }], 332, { cx: 300, size: 17 }),
+            S.text({ key: 'q1', x: 160, y: 150, anchor: 'right', text: '"strawberry"', size: 15, mono: true, tone: 'muted' }),
+            rowTokens('k1', [{ t: 'str', tone: 'purple', sub: '496' }, { t: 'aw', tone: 'purple', sub: '675' }, { t: 'berry', tone: 'purple', sub: '15717' }], 132, { left: 180, size: 17 }),
+            S.text({ key: 'q2', x: 160, y: 250, anchor: 'right', text: '" strawberry"', size: 15, mono: true, tone: 'muted' }),
+            rowTokens('k2', [{ t: '␣strawberry', tone: 'orange', sub: '73700', glow: true }], 232, { left: 180, size: 17 }),
+            S.text({ key: 'q3', x: 160, y: 350, anchor: 'right', text: '"12345"', size: 15, mono: true, tone: 'muted' }),
+            rowTokens('k3', [{ t: '123', tone: 'purple', sub: '4513' }, { t: '45', tone: 'purple', sub: '1774' }], 332, { left: 180, size: 17 }),
             S.box({ key: 'why', x: 760, y: 250, anchor: 'center', w: 330, h: 150, tone: 'orange', size: 15,
               text: 'The model receives\n[73700]\nand is asked how many r’s\nare inside it.' }),
             note('Real cl100k_base ids. The numbers under each token are what the model actually receives.', 450, 700)
