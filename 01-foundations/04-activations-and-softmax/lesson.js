@@ -8,7 +8,7 @@
 
   /* ------------------------------------------------------------------ maths */
   function r4(v) { var r = Math.round(v * 10000) / 10000; return r === 0 ? 0 : r; }
-  function f(v, d) { var s = d == null ? String(r4(v)) : v.toFixed(d); if (/^-0(\.0+)?$/.test(s)) s = s.slice(1); return s.replace('-', '−'); }
+  function f(v, d) { if (arguments.length > 2) d = null; var s = d == null ? String(r4(v)) : v.toFixed(d); if (/^-0(\.0+)?$/.test(s)) s = s.slice(1); return s.replace('-', '−'); }
   function erf(x) {             /* Abramowitz & Stegun 7.1.26, |error| < 1.5e-7 */
     var s = x < 0 ? -1 : 1; x = Math.abs(x);
     var t = 1 / (1 + 0.3275911 * x);
@@ -259,12 +259,12 @@
               key: 'plotB', x: 60, y: 70, w: 560, h: 420, html: plot({
                 id: 'b', w: 560, h: 420, xr: [-1, 4], yr: [-1.5, 2.5], xlabel: 'input x',
                 curves: [
-                  { fn: function (x) { return R(x); }, tone: 'accent', width: 2, dash: '6 5', opacity: 0.8, label: 'ReLU(x)', lx: 2.6, ldx: -40, ldy: -14 },
+                  { fn: function (x) { return R(x); }, tone: 'accent', width: 2, dash: '6 5', opacity: 0.8, label: 'ReLU(x)', lx: 1.7, ldx: -78, ldy: 0 },
                   { fn: function (x) { return -2 * R(x - 1); }, tone: 'red', width: 2, dash: '6 5', opacity: 0.8, label: '−2·ReLU(x−1)', lx: 1.5, ldx: 8, ldy: 18 },
                   { fn: function (x) { return R(x - 2); }, tone: 'teal', width: 2, dash: '6 5', opacity: 0.8, label: 'ReLU(x−2)', lx: 3.4, ldx: -10, ldy: 22 },
                   { fn: function (x) { return R(x) - 2 * R(x - 1) + R(x - 2); }, tone: 'orange', width: 4 }
                 ],
-                points: [{ x: 1, y: 1, tone: 'orange', label: 'peak (1, 1)' }]
+                points: [{ x: 1, y: 1, tone: 'orange', label: 'peak (1, 1)', dx: -12, dy: -6, anchor: 'end' }]
               })
             }),
             S.text({ key: 'side', x: 660, y: 140, w: 300, cls: 'wrap neutraltext', size: 14.5, text: 'Orange = the network\'s output.\n\nAt x = 0 the first hinge starts the climb. At x = 1 the second hinge (weight −2) turns it downward. At x = 2 the third hinge flattens it out.\n\nWithout ReLU all three would be plain lines, and their sum would be one more plain line.' })

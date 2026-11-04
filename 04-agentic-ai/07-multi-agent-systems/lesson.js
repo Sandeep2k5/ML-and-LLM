@@ -326,7 +326,7 @@
         text: '<p>How does an agent "start" another agent? With nothing new at all. The orchestrator is given one tool, <code>delegate(agent, task)</code>. ' +
           'When it calls that tool, <i>your code</i> runs a whole sub-agent loop and returns that agent’s final answer as the tool result.</p>' +
           '<p>From the orchestrator’s point of view a sub-agent is a slow, clever tool. Everything from lesson 2 about schemas, tool calls and tool results still applies.</p>',
-        code: 'DELEGATE = {\n  "name": "delegate",\n  "description":\n    "Give a self-contained sub-task to a "\n    "specialist agent. Returns its short "\n    "final report.",\n  "input_schema": {\n    "type": "object",\n    "properties": {\n      "agent": {"type": "string", "enum":\n        ["weather", "restaurants", "booking"]},\n      "task": {"type": "string",\n        "description": "Everything the "\n          "specialist needs to know."}\n    },\n    "required": ["agent", "task"]\n  }\n}',
+        code: 'DELEGATE = {\n  "name": "delegate",\n  "description":\n    "Give a self-contained sub-task to a "\n    "specialist agent. Returns its short "\n    "final report.",\n  "input_schema": {\n    "type": "object",\n    "properties": {\n      "agent": {"type": "string",\n        "enum": ["weather",\n                 "restaurants", "booking"]},\n      "task": {"type": "string",\n        "description": "Everything the "\n          "specialist needs to know."}\n    },\n    "required": ["agent", "task"]\n  }\n}',
         codeTitle: 'the orchestrator’s only tool',
         scene: function (S) {
           return [title('A sub-agent is a tool whose body is another agent'), taskStrip({ dim: true })].concat(

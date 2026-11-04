@@ -72,7 +72,7 @@
   function node(key, cx, cy, text, tone, o) {
     o = o || {};
     return S.box({ key: key, x: cx, y: cy, anchor: 'center', w: o.w || 62, h: o.h || 62, text: text, tone: tone || 'neutral', mono: true, bold: true,
-      size: o.size || 18, style: o.square ? undefined : 'border-radius:50%', glow: o.glow, dim: o.dim, tip: o.tip, sub: o.sub, label: o.label });
+      size: o.size || 22, style: o.square ? undefined : 'border-radius:50%', glow: o.glow, dim: o.dim, tip: o.tip, sub: o.sub, label: o.label });
   }
   function leaf(key, cy, text, tone, o) {
     o = o || {};
@@ -88,7 +88,7 @@
   }
 
   /* --- the one-neuron computational graph --- */
-  var GY = { x1: 110, w1: 175, x2: 285, w2: 350, b: 435, m1: 142, m2: 318, main: 290 };
+  var GY = { x1: 118, w1: 183, x2: 293, w2: 358, b: 440, m1: 150, m2: 326, main: 298 };
   var GX = { m: 350, add: 490, sig: 630, loss: 770, L: 905 };
 
   /* o.fwd: show forward values. o.bw: how many backward stages are done (0..6).
@@ -108,7 +108,7 @@
       node('add', GX.add, GY.main, '+', 'neutral', { glow: fc === 'add' }),
       node('sig', GX.sig, GY.main, 'σ', 'neutral', { glow: fc === 'sig' }),
       node('lossn', GX.loss, GY.main, '−ln', 'neutral', { size: 15, glow: fc === 'loss' }),
-      S.box({ key: 'L', x: GX.L, y: GY.main, anchor: 'center', w: 100, h: 56, text: fw ? 'L = ' + f(r.L) : 'L', tone: 'green', mono: true, bold: true, size: 15, glow: fc === 'L' }),
+      S.box({ key: 'L', x: GX.L, y: GY.main, anchor: 'center', w: 118, h: 56, text: fw ? 'L = ' + f(r.L) : 'L', tone: 'green', mono: true, bold: true, size: 14, glow: fc === 'L' }),
       S.arrow({ key: 'e1', from: 'x1@right', to: 'm1', tone: 'muted', flow: !!o.flow }),
       S.arrow({ key: 'e2', from: 'w1@right', to: 'm1', tone: 'muted', flow: !!o.flow }),
       S.arrow({ key: 'e3', from: 'x2@right', to: 'm2', tone: 'muted', flow: !!o.flow }),
@@ -123,9 +123,9 @@
     if (o.local) {
       els.push(local('lc_loss', GX.loss, GY.main - 52, '−1/p'));
       els.push(local('lc_sig', GX.sig, GY.main - 52, 'p(1−p)'));
-      els.push(local('lc_add', GX.add, GY.main - 52, '1, 1, 1'));
+      els.push(local('lc_add', GX.add + 34, GY.main - 50, '1, 1, 1'));
       els.push(local('lc_m1', GX.m + 62, GY.m1 - 30, 'swap'));
-      els.push(local('lc_m2', GX.m + 62, GY.m2 + 30, 'swap'));
+      els.push(local('lc_m2', GX.m + 56, GY.m2 - 38, 'swap'));
     }
     /* gradients, right to left */
     var gy = GY.main + 56;
@@ -137,6 +137,7 @@
       els.push(grad('gm2', GX.m + 70, GY.m2 + 50, f(r.gm2), { glow: bw === 4, from: 'gz' }));
       els.push(grad('gb', 128, GY.b, f(r.gb), { glow: bw === 4, from: 'gz', anchor: 'right' }));
     }
+    if (bw >= 4) els.push(S.text({ key: 'ghdr', x: 80, y: 92, anchor: 'center', text: '∂L/∂(leaf)', size: 12, bold: true, tone: 'orange' }));
     if (bw >= 5) {
       els.push(grad('gw1', 128, GY.w1, f(r.gw1), { glow: bw === 5, from: 'gm1', anchor: 'right' }));
       els.push(grad('gw2', 128, GY.w2, f(r.gw2), { glow: bw === 5, from: 'gm2', anchor: 'right' }));
@@ -146,7 +147,7 @@
       els.push(grad('gx2', 128, GY.x2, f(r.gx2, 4), { glow: bw === 6, from: 'gm2', anchor: 'right', tone: 'accent' }));
     }
     if (bw >= 1 && o.back !== false) {
-      els.push(S.arrow({ key: 'back', points: [[GX.L + 40, 70], [170, 70]], tone: 'orange', width: 2.5, flow: true, label: 'backward pass', labelDy: -12, allowOverlap: true }));
+      els.push(S.arrow({ key: 'back', points: [[GX.L + 50, 76], [170, 76]], tone: 'orange', width: 2.5, flow: true, allowOverlap: true }));
     }
     return els;
   }
@@ -184,7 +185,7 @@
     }
     if (bw >= 3) els.push(grad('gh', DX.m3 - 64, gy + 40, '∂L/∂h = ' + f(D.gh, 4), { glow: bw === 3, from: 'gz2' }));
     if (bw >= 4) els.push(grad('gz1', DX.relu - 70, gy + 80, '∂L/∂z₁ = ' + f(D.gz1, 4), { glow: bw === 4, from: 'gh' }));
-    if (bw >= 1) els.push(S.arrow({ key: 'back', points: [[DX.L + 40, 64], [80, 64]], tone: 'orange', width: 2.5, flow: true, label: 'backward pass', labelDy: -12, allowOverlap: true }));
+    if (bw >= 1) els.push(S.arrow({ key: 'back', points: [[DX.L + 50, 70], [80, 70]], tone: 'orange', width: 2.5, flow: true, allowOverlap: true }));
     return els;
   }
 
@@ -291,7 +292,7 @@
             S.box({ key: 'gc', x: 760, y: 230, w: 160, h: 80, text: 'c = 2b', tone: 'green', mono: true, bold: true, size: 20, sub: '+0.06' }),
             S.arrow({ key: 'ga1', from: 'ga', to: 'gb', tone: 'orange', width: 3, label: 'rate × 3' }),
             S.arrow({ key: 'ga2', from: 'gb', to: 'gc', tone: 'orange', width: 3, label: 'rate × 2' }),
-            S.arrow({ key: 'gtot', points: ['ga@bottom', [160, 410], [840, 410], 'gc@bottom'], tone: 'orange', dashed: true, label: 'total rate × 6', labelDy: 16 })
+            S.arrow({ key: 'gtot', points: [[160, 345], [160, 410], [840, 410], [840, 345]], tone: 'orange', dashed: true, label: 'total rate × 6', labelDy: 16 })
           ];
         }
       },
@@ -472,7 +473,7 @@
           '<div class="formula">(L(w₂ + 0.001) − L(w₂)) / 0.001 = ' + f(NUM_W2, 4) + '</div>' +
           '<p>Backprop said <code>' + f(R.gw2, 4) + '</code>. They agree (the tiny difference is because 0.001 is not infinitely small).</p>' +
           '<p>This comparison is called <b>gradient checking</b>, and it is how people test hand-written backward passes. The difference in cost is the point: nudging needed a separate forward pass for w₂ alone; backprop got all five gradients (three parameters, two inputs) in one sweep.</p>',
-        code: 'def L(w2):\n    p = 1 / (1 + np.exp(-(0.5*1.0 + w2*2.0 + 0.1)))\n    return -np.log(p)\n(L(-0.249) - L(-0.25)) / 0.001     # -0.9498  vs backprop -0.9500',
+        code: 'def L(w2):\n    p = 1 / (1 + np.exp(-(0.5*1.0 + w2*2.0 + 0.1)))\n    return -np.log(p)\n(L(-0.249) - L(-0.25)) / 0.001     # -0.9495  vs backprop -0.9500',
         codeTitle: 'gradient checking',
         scene: function () {
           return [title('Backprop ' + f(R.gw2, 4) + '  vs  nudging ' + f(NUM_W2, 4), 'green')].concat(graph({ fwd: true, bw: 5, back: false }), [

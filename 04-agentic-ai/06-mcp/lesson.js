@@ -18,7 +18,7 @@
     type: 'object',
     properties: {
       city: { type: 'string' },
-      date: { type: 'string', description: 'today, tomorrow or YYYY-MM-DD' }
+      date: { type: 'string' }
     },
     required: ['city', 'date']
   };
@@ -35,7 +35,7 @@
     err: { jsonrpc: '2.0', id: 4, error: { code: -32601, message: 'Method not found: tools/cal' } },
     changed: { jsonrpc: '2.0', method: 'notifications/tools/list_changed' },
     resReq: { jsonrpc: '2.0', id: 5, method: 'resources/read', params: { uri: 'file:///menus/le-potager.md' } },
-    resRes: { jsonrpc: '2.0', id: 5, result: { contents: [{ uri: 'file:///menus/le-potager.md', mimeType: 'text/markdown', text: '# Le Potager\n- Leek tart  14€\n- Mushroom risotto  19€' }] } }
+    resRes: { jsonrpc: '2.0', id: 5, result: { contents: [{ uri: 'file:///menus/le-potager.md', mimeType: 'text/markdown', text: '# Le Potager\n- Leek tart 14€\n…' }] } }
   };
 
   /* pretty JSON, but keep short leaf objects / arrays on one line so cards stay compact */
@@ -55,6 +55,10 @@
     }
     return fmt(obj, '');
   }
+  /* tools/list response laid out compactly: result + tools array on one line */
+  var LISTRES = '{\n  "jsonrpc": "2.0",\n  "id": 2,\n  "result": {"tools": [\n    ' + pj(TOOLDEF, 84).split('\n').join('\n    ') + '\n  ]}\n}';
+  if (JSON.stringify(JSON.parse(LISTRES)) !== JSON.stringify(MSG.listRes)) throw new Error('LISTRES drifted');
+
   /* the tool definition the host hands to the LLM (Anthropic Messages API shape) */
   var LLMTOOL = { name: 'get_weather', description: TOOLDEF.description, input_schema: SCHEMA };
   var TOOLUSE = { type: 'tool_use', id: 'toolu_01', name: 'get_weather', input: { city: 'Paris', date: 'tomorrow' } };
@@ -303,7 +307,7 @@
           '<p>The result here is a list of tools — we will read it properly in the discovery chapter.</p>',
         scene: function (S) {
           return [title('A response')].concat(band(S, { label: 'response', dir: 'left', wireTone: 'green', glowSrv: true }), [
-            msgCard(S, pj(MSG.listRes, 84), { title: 'server → client · response to id 2', y: 232, h: 342, size: 11.5, find: ['"id"'] })
+            msgCard(S, LISTRES, { title: 'server → client · response to id 2', y: 232, h: 342, size: 12.5, find: ['"id"'] })
           ]);
         }
       },
@@ -373,7 +377,7 @@
           '<p>This is exactly the tool schema you wrote by hand in the tool-calling lesson — except now the <b>server</b> wrote it, and any host can fetch it.</p>',
         scene: function (S) {
           return [title('Discovery: tools/list')].concat(band(S, { label: 'result: tools', dir: 'left', wireTone: 'green', glowSrv: true }), [
-            msgCard(S, pj(MSG.listRes, 84), { title: 'server → client · response to id 2', y: 232, h: 342, size: 11.5, find: ['"name"', '"description": "Weather', 'inputSchema'] })
+            msgCard(S, LISTRES, { title: 'server → client · response to id 2', y: 232, h: 342, size: 12.5, find: ['"name"', '"description": "Weather', 'inputSchema'] })
           ]);
         }
       },
@@ -583,10 +587,10 @@
         scene: function (S) {
           return [
             title('weather_server.py'),
-            S.code({ key: 'srvcode', x: 30, y: 80, w: 560, h: 310, lang: 'py', title: 'weather_server.py', size: 13, hl: [5, 6, 7],
+            S.code({ key: 'srvcode', x: 30, y: 80, w: 520, h: 310, lang: 'py', title: 'weather_server.py', size: 13, hl: [5, 6, 7],
               code: 'from mcp.server.fastmcp import FastMCP\n\nmcp = FastMCP("weather")\n\n@mcp.tool()\ndef get_weather(city: str, date: str) -> dict:\n    """Weather forecast for a city on a date."""\n    return {"city": city, "date": date,\n            "rain_prob": 0.8, "temp_c": 14}\n\nif __name__ == "__main__":\n    mcp.run()          # stdio transport' }),
-            S.code({ key: 'msg', x: 620, y: 80, w: 350, h: 310, lang: 'json', title: 'generated tool entry', size: 11.5,
-              code: pj({ name: 'get_weather', description: 'Weather forecast for a city on a date.', inputSchema: { type: 'object', properties: { city: { type: 'string' }, date: { type: 'string' } }, required: ['city', 'date'] } }, 34) }),
+            S.code({ key: 'msg', x: 580, y: 80, w: 390, h: 310, lang: 'json', title: 'generated tool entry', size: 11.5,
+              code: pj(TOOLDEF, 40) }),
             S.arrow({ key: 'gen', from: 'srvcode@right', to: 'msg@left', tone: 'orange', width: 2.5, gap: 4, label: 'derived', labelDy: -12 }),
             S.text({ key: 'n', x: 500, y: 430, anchor: 'top', w: 820, cls: 'wrap center neutraltext', size: 14, text: 'name ← function name   ·   description ← docstring   ·   inputSchema ← type hints. No JSON written by hand.' })
           ];

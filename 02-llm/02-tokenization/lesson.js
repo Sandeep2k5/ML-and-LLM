@@ -377,10 +377,10 @@
           return [
             title('The corpus, as 7 distinct words with counts'),
             wordsArea('whole'),
-            S.box({ key: 'corp', x: 700, y: 200, anchor: 'center', w: 460, h: 110, tone: 'accent', size: 15, mono: true, label: 'corpus.txt (14 words)',
+            S.box({ key: 'corp', x: 700, y: 275, anchor: 'center', w: 460, h: 110, tone: 'accent', size: 15, mono: true, label: 'corpus.txt (14 words)',
               text: 'the cat sat on the mat\nthe dog sat on the mat\nthe cat ran' }),
             S.arrow({ key: 'cpa', from: 'corp@left', to: 'wreg@right', tone: 'accent', label: 'split + count', labelDy: -14 }),
-            note('Counting first is just an efficiency trick: "the" × 5 is processed once, then weighted by 5.', 380, 420)
+            S.text({ key: 'note', x: 700, y: 380, anchor: 'top', w: 440, cls: 'wrap center neutraltext', size: 14, text: 'Counting first is just an efficiency trick: "the" × 5 is processed once, then weighted by 5.' })
           ];
         }
       },
@@ -635,10 +635,10 @@
           var s = ['Token', 'ization', ' is', ' how', ' a', ' language', ' model', ' reads', ' text', '.'];
           return [
             title('48 characters → 10 tokens'),
-            rowTokens('ct', s.map(function (t, i) { return { t: vis(t), tone: i % 2 ? 'teal' : 'purple' }; }), 140, { size: 15, gap: 3 }),
+            rowTokens('ct', s.map(function (t, i) { return { t: vis(t), tone: i % 2 ? 'neutral' : 'purple' }; }), 140, { size: 15, gap: 3 }),
             S.text({ key: 'ctl', x: 500, y: 196, anchor: 'top', cls: 'center', size: 14, tone: 'muted', text: 'alternating colours just show where one token ends and the next begins' }),
             S.bars({ key: 'lang', x: 260, y: 270, w: 480, h: 170, values: [7, 13], labels: ['English (23 chars)', 'Japanese (11 chars)'], max: 14, digits: 0, tone: 'purple', hl: 1,
-              label: 'tokens for "the cat sat on the mat."' })
+              label: 'tokens for "The cat sat on the mat." and its Japanese translation' })
           ];
         }
       },
@@ -684,7 +684,7 @@
       },
       {
         q: 'Using the 7 learned rules, how is the unseen word <code>mats</code> encoded?',
-        options: ['[<unk>]', '[m] [a] [t] [s]', '[mat] [s]', '[ma] [ts]'],
+        options: ['[&lt;unk&gt;]', '[m] [a] [t] [s]', '[mat] [s]', '[ma] [ts]'],
         answer: 2,
         why: 'Split into m a t s, apply rule 1 (a + t) to get m at s, then rule 7 (m + at) to get mat s. No rule merges "mat + s", so it stops at [mat] [s].'
       },

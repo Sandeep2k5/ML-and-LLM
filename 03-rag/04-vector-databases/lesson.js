@@ -36,7 +36,7 @@
   var LB = {
     'parking': [-10, 0, 'right'], 'payroll': [-10, 0, 'right'], 'passwords': [-10, 0, 'right'],
     'sick leave': [0, 11, 'top'], 'holidays': [0, -12, 'bottom'], 'parental leave': [-10, 0, 'right'],
-    'vacation': [0, 11, 'top'], 'badge': [-10, 0, 'right']
+    'vacation': [0, 11, 'top'], 'badge': [-10, 0, 'right'], 'laptop': [-10, 0, 'right']
   };
 
   /* ---------------- maths ---------------- */

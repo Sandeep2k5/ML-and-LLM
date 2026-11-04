@@ -113,7 +113,7 @@
 
   /* SVG for the sine/cosine waves of the d=4 encoding */
   function wavesSvg(W, H) {
-    var maxPos = 20, pad = 30;
+    var maxPos = 20, pad = 170;
     function X0(pp) { return pad + pp / maxPos * (W - pad - 10); }
     function Y0(v, row) { var rowH = H / 4; return row * rowH + rowH / 2 - v * (rowH / 2 - 8); }
     var cols = ['var(--t-orange)', 'var(--t-accent)', 'var(--t-purple)', 'var(--t-green)'];
@@ -125,7 +125,7 @@
       s += '<line x1="' + pad + '" x2="' + (W - 10) + '" y1="' + Y0(0, d) + '" y2="' + Y0(0, d) + '" stroke="var(--border)" stroke-width="1"/>';
       s += '<polyline fill="none" stroke="' + cols[d] + '" stroke-width="2.2" points="' + pts.join(' ') + '"/>';
       for (var q = 0; q <= maxPos; q++) s += '<circle cx="' + X0(q).toFixed(1) + '" cy="' + Y0(pe(q)[d], d).toFixed(1) + '" r="2.6" fill="' + cols[d] + '"/>';
-      s += '<text x="' + (pad + 4) + '" y="' + (d * H / 4 + 14) + '" font-size="12.5" font-family="JetBrains Mono, monospace" fill="' + cols[d] + '" font-weight="700">' + names[d] + '</text>';
+      s += '<text x="0" y="' + (Y0(0, d) + 4) + '" font-size="12.5" font-family="JetBrains Mono, monospace" fill="' + cols[d] + '" font-weight="700">' + names[d] + '</text>';
     }
     for (var t = 0; t <= maxPos; t += 5) s += '<text x="' + X0(t) + '" y="' + (H + 14) + '" font-size="12" text-anchor="middle" fill="var(--muted)" font-family="JetBrains Mono, monospace">' + t + '</text>';
     s += '<text x="' + (W - 10) + '" y="' + (H + 30) + '" font-size="12" text-anchor="end" fill="var(--muted)">position →</text>';
@@ -532,7 +532,7 @@
           '<p>RoPE turns it by <code>pos × θ</code>. For a 2-d head the RoPE formula gives θ = 10000^0 = <b>1 radian</b> per position. So the same query becomes four different arrows at positions 0, 1, 2, 3 — same length, different direction.</p>',
         scene: function (S) {
           var cols = ['var(--t-muted)', 'var(--t-orange)', 'var(--t-orange)', 'var(--t-orange)'];
-          var vecs = [0, 1, 2, 3].map(function (m) { var v = rot(QC, m * THETA); return [v[0], v[1], cols[m], 'pos ' + m, m === 1 ? 3.5 : 2.5, m === 0 ? 1 : 0.4 + m * 0.2]; });
+          var vecs = [0, 1, 2, 3].map(function (m) { var v = rot(QC, m * THETA); return [v[0], v[1], cols[m], 'pos ' + m, 2.8, 1]; });
           return [
             title('q rotated by 0, 1, 2, 3 radians'),
             S.html({ key: 'plane', x: 70, y: 90, w: 440, h: 440, html: planeSvg(440, vecs, 110, 'rp1') }),

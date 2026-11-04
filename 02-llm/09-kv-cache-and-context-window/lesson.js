@@ -59,15 +59,17 @@
   }
   function copy(o, extra) { var r = {}, k; for (k in o) r[k] = o[k]; for (k in extra || {}) r[k] = extra[k]; return r; }
 
-  /* the three matrices of chapters 1–2. n = number of rows present. */
+  /* the three matrices of chapters 1–2. n = number of rows present.
+     dim: true greys the whole matrix (matrix cells ignore dim themselves). */
+  function mx(o) { if (o.dim) { o.tone = 'muted'; delete o.dim; delete o.hl; } return S.matrix(o); }
   function GX(n, extra) {
-    return S.matrix(copy({ key: 'X', x: 40, y: 120, data: X.slice(0, n), cell: 50, cellH: 34, digits: 1, tone: 'accent', rowLabels: TOK.slice(0, n), label: 'X  (token + position) · n × 4' }, extra));
+    return mx(copy({ key: 'X', x: 40, y: 120, data: X.slice(0, n), cell: 50, cellH: 34, digits: 1, tone: 'accent', rowLabels: TOK.slice(0, n), label: 'X  (token + position) · n × 4' }, extra));
   }
   function GK(n, extra) {
-    return S.matrix(copy({ key: 'K', x: 440, y: 120, data: K.slice(0, n), cell: 58, cellH: 34, digits: 2, tone: 'neutral', rowLabels: TOK.slice(0, n), label: 'K = X · W_K', showShape: n + ' × 2' }, extra));
+    return mx(copy({ key: 'K', x: 440, y: 120, data: K.slice(0, n), cell: 58, cellH: 34, digits: 2, tone: 'neutral', rowLabels: TOK.slice(0, n), label: 'K = X · W_K', showShape: n + ' × 2' }, extra));
   }
   function GV(n, extra) {
-    return S.matrix(copy({ key: 'V', x: 700, y: 120, data: V.slice(0, n), cell: 58, cellH: 34, digits: 2, tone: 'neutral', rowLabels: TOK.slice(0, n), label: 'V = X · W_V', showShape: n + ' × 2' }, extra));
+    return mx(copy({ key: 'V', x: 700, y: 120, data: V.slice(0, n), cell: 58, cellH: 34, digits: 2, tone: 'neutral', rowLabels: TOK.slice(0, n), label: 'V = X · W_V', showShape: n + ' × 2' }, extra));
   }
   function projArrow(tone) {
     return S.arrow({ key: 'a.xk', points: [[340, 182], [438, 182]], tone: tone || 'purple', label: '· W_K, · W_V', labelDy: -12 });
@@ -206,7 +208,7 @@
           '<ol><li>In the first layer, <code>k_i = x_i · W_K</code> uses only row i of X — the token itself plus its position. Adding "sat" at the end does not touch "the" or "cat".</li>' +
           '<li>The <span class="term">causal mask</span> (lesson 6) means a token never looks at later tokens. So in <i>every</i> layer, the hidden vector of "cat" depends only on "the cat", and its K and V rows come out the same no matter what is appended later.</li></ol>' +
           '<p>The grid counts the waste. Prompt of 2, generate 6 more tokens = 7 passes. Naively, pass t recomputes every row: <span class="c-red">' + (NAIVE_ROWS - CACHED_ROWS) + ' red cells</span> are repeats, and only <span class="c-orange">' + CACHED_ROWS + '</span> are new. Total: ' + NAIVE_ROWS + ' rows computed for 8 tokens.</p>' +
-          '<div class="note scale">The waste grows with the square of the length. A 1 000-token prompt plus 1 000 generated tokens means ' + BIG_NAIVE.toLocaleString('en-US') + ' K/V row computations per layer naively, instead of 2 000.</div>',
+          '<div class="note scale">The waste grows with the square of the length. A 1,000-token prompt plus 1,000 generated tokens means ' + BIG_NAIVE.toLocaleString('en-US') + ' K/V row computations per layer naively, instead of 2,000.</div>',
         scene: function () {
           return [
             title(NAIVE_ROWS + ' rows computed, only ' + CACHED_ROWS + ' needed'),
@@ -378,7 +380,7 @@
         title: 'Counting the saved work',
         text: '<p>Back to the work grid: prompt of 2, then 6 generated tokens. Left is the naive loop, right is the cached loop.</p>' +
           '<p>With the cache, pass 1 (prefill) computes 2 rows, and every decode pass computes exactly <b>one</b> <span class="c-teal">new row</span>. Total: <b>' + CACHED_ROWS + '</b> instead of <b>' + NAIVE_ROWS + '</b>.</p>' +
-          '<p>The naive cost is a triangle (it grows like n²/2); the cached cost is a diagonal (it grows like n). For long outputs the gap is enormous — that 1 000 + 1 000-token example goes from about 1.5 million row computations per layer to 2 000.</p>',
+          '<p>The naive cost is a triangle (it grows like n²/2); the cached cost is a diagonal (it grows like n). For long outputs the gap is enormous — that 1,000 + 1,000-token example goes from about 1.5 million row computations per layer to 2,000.</p>',
         scene: function () {
           return [
             title('Naive: ' + NAIVE_ROWS + ' rows · Cached: ' + CACHED_ROWS + ' rows'),
@@ -395,7 +397,7 @@
         chapter: 'Prefill vs decode',
         title: 'The cache removes recomputation, not attention',
         text: '<p>A common surprise: even with a cache, each new token gets a little slower than the last. Why?</p>' +
-          '<p>The new query still has to be scored against <b>every</b> cached key and mix <b>every</b> cached value. At token 3 that is 3 dot products (what we just did); at token 1 000 it is 1 000; at token 100 000 it is 100 000 — per head, per layer.</p>' +
+          '<p>The new query still has to be scored against <b>every</b> cached key and mix <b>every</b> cached value. At token 3 that is 3 dot products (what we just did); at token 1,000 it is 1,000; at token 100,000 it is 100,000 — per head, per layer.</p>' +
           '<div class="note warn">The cache saves the K/V <i>projections</i> of old tokens. It does not shrink the attention step itself, which still grows linearly with the length of the context. Long conversations really are slower per token.</div>',
         scene: function () {
           var lens = [3, 8, 16, 32];
@@ -454,7 +456,7 @@
         title: 'A real model: half a megabyte per token',
         text: '<p>Plug in a Llama-2-7B-style model: 32 layers, 32 KV heads, head_dim 128, fp16 (2 bytes per number).</p>' +
           '<div class="formula">2 × 32 × 32 × 128 × 2 bytes = ' + L2_TOK.toLocaleString('en-US') + ' bytes = 512 KiB per token</div>' +
-          '<p>A full 4 096-token context: <code>512 KiB × 4096 = ' + L2_4K.toFixed(0) + ' GiB</code> — for <b>one</b> conversation. Serve 8 users at once and the caches alone take ' + (L2_4K * 8).toFixed(0) + ' GiB, more than the ' + W7_GIB.toFixed(1) + ' GiB of weights.</p>',
+          '<p>A full 4,096-token context: <code>512 KiB × 4096 = ' + L2_4K.toFixed(0) + ' GiB</code> — for <b>one</b> conversation. Serve 8 users at once and the caches alone take ' + (L2_4K * 8).toFixed(0) + ' GiB, more than the ' + W7_GIB.toFixed(1) + ' GiB of weights.</p>',
         scene: function () {
           return [
             title('Llama-2-7B style: 512 KiB of cache per token'),
@@ -470,14 +472,14 @@
           '<p>Two bars: the Llama-2-7B style model with 32 KV heads, and a Llama-3-8B style model that uses <span class="term">GQA</span> with only 8 KV heads (next step). Same layers, same head_dim — 4× less cache.</p>' +
           '<div class="note scale">At 128k tokens the 32-head model would need 64 GiB of cache per conversation — more than most GPUs have. Long-context models are only practical because of tricks like GQA.</div>',
         scene: function (S2, ctx) {
-          var n = ctx.state.ctxLen == null ? 4096 : ctx.state.ctxLen;
+          var n = ctx.state.ctxLen == null ? 32768 : ctx.state.ctxLen;
           var a = L2_TOK * n / GiB, b = L3_TOK * n / GiB;
           return [
             title('KV cache size grows linearly with context'),
             S.html({
               key: 'ui', x: 500, y: 70, anchor: 'top', w: 460, h: 76,
-              html: '<div style="font-size:14px;font-weight:600;margin-bottom:6px">context length = <span id="cv">4,096</span> tokens</div>' +
-                '<input id="cslider" type="range" min="10" max="17" step="0.25" value="12" style="width:100%">' +
+              html: '<div style="font-size:14px;font-weight:600;margin-bottom:6px">context length = <span id="cv">32,768</span> tokens</div>' +
+                '<input id="cslider" type="range" min="10" max="17" step="0.25" value="15" style="width:100%">' +
                 '<div style="font-size:12px;color:var(--muted);margin-top:3px">1k · 2k · 4k · 8k · 16k · 32k · 64k · 128k (log scale)</div>'
             }),
             S.bars({ key: 'kvb', x: 200, y: 175, w: 600, h: 280, values: [a, b], labels: ['32 KV heads (Llama-2-7B style)', '8 KV heads, GQA (Llama-3-8B style)'], labelMono: false, labelSize: 13.5, max: 64, digits: 2, tone: 'teal', hl: 0, label: 'GiB of KV cache · one conversation · fp16', barW: 140 }),
@@ -489,7 +491,7 @@
           if (!el) return;
           var slider = el.querySelector('#cslider'), out = el.querySelector('#cv');
           if (!slider) return;
-          var n = ctx.state.ctxLen == null ? 4096 : ctx.state.ctxLen;
+          var n = ctx.state.ctxLen == null ? 32768 : ctx.state.ctxLen;
           slider.value = String(Math.log2(n));
           out.textContent = n.toLocaleString('en-US');
           function onInput() {
@@ -565,7 +567,7 @@
         title: 'Everything shares the window',
         text: '<p>A common mistake is to think the window is "how long my question can be". It is the total of <b>everything</b> in the sequence:</p>' +
           '<ul><li>the system prompt,</li><li>the whole conversation history,</li><li>any pasted or retrieved documents,</li><li>and the answer being generated (up to <code>max_tokens</code>).</li></ul>' +
-          '<p>The bar adds them up for an 8 192-token model. 600 + 5 200 + 1 800 + 1 000 = <b>8 600</b> — <span class="c-red">408 tokens over</span>. Something has to give.</p>',
+          '<p>The bar adds them up for an 8,192-token model. 600 + 5,200 + 1,800 + 1,000 = <b>8,600</b> — <span class="c-red">408 tokens over</span>. Something has to give.</p>',
         scene: function () {
           var parts = [['system', 600, 'purple'], ['chat history', 5200, 'accent'], ['documents', 1800, 'teal'], ['answer (max_tokens)', 1000, 'green']];
           var X0 = 60, PX = 820 / 8192, x = X0, out = [title('System + history + documents + answer ≤ window')];
@@ -595,9 +597,11 @@
           var msgs = ['system prompt', 'user: hi, I\'m Sam', 'assistant: hello Sam!', 'user: …', 'assistant: …', 'user: …', 'user: what\'s my name?'];
           var out = [title('Truncation: the oldest turns fall out')];
           out.push(S.region({ key: 'winr', x: 300, y: 85, w: 400, h: 470, title: 'context window', tone: 'accent' }));
+          var slot = 0;
           msgs.forEach(function (m, i) {
             var dropped = i === 1 || i === 2;
-            out.push(S.box({ key: 'm' + i, x: dropped ? 160 : 500, y: 140 + i * 58, anchor: 'center', w: dropped ? 230 : 320, h: 44, text: m, size: 13.5, tone: i === 0 ? 'purple' : (dropped ? 'red' : (i === 6 ? 'orange' : 'accent')), dim: dropped || undefined }));
+            var y = dropped ? 140 + i * 58 : 140 + (slot++) * 58;
+            out.push(S.box({ key: 'm' + i, x: dropped ? 160 : 500, y: y, anchor: 'center', w: dropped ? 230 : 320, h: 44, text: m, size: 13.5, tone: i === 0 ? 'purple' : (dropped ? 'red' : (i === 6 ? 'orange' : 'accent')), dim: dropped || undefined }));
           });
           out.push(S.text({ key: 'dropt', x: 160, y: 300, anchor: 'top', w: 220, cls: 'wrap center', text: 'dropped to make room — "Sam" is gone', size: 13, tone: 'red', bold: true }));
           return out;
@@ -607,14 +611,14 @@
         chapter: 'Context window',
         title: 'Why windows are limited at all',
         text: '<p>Three costs grow with the length n:</p>' +
-          '<ol><li><b>Attention scores.</b> Prefill builds an n × n score matrix per head per layer. Our toy\'s is 3 × 3 = 9 numbers. At 4 096 tokens it is 16.8 million; at 128k it is 17 billion. Compute grows like <b>n²</b>.</li>' +
+          '<ol><li><b>Attention scores.</b> Prefill builds an n × n score matrix per head per layer. Our toy\'s is 3 × 3 = 9 numbers. At 4,096 tokens it is 16.8 million; at 128k it is 17 billion. Compute grows like <b>n²</b>.</li>' +
           '<li><b>KV cache memory</b>, growing like <b>n</b> (previous chapter).</li>' +
           '<li><b>Training.</b> The model only learns to handle positions it was trained on. Going beyond them usually breaks it (lesson 4\'s positional encodings stop making sense), unless the model is specifically extended, e.g. by rescaling RoPE and fine-tuning on long text.</li></ol>',
         scene: function () {
           var CAUSAL = [[1, 0, 0], [0.2311, 0.7689, 0], [0.2245, 0.4818, 0.2937]];
           return [
             title('n tokens → n × n attention scores'),
-            S.matrix({ key: 'att', x: 110, y: 140, data: CAUSAL, cell: 60, cellH: 44, digits: 2, heat: true, tone: 'orange', rowLabels: TOK, colLabels: TOK, label: 'toy · 3 × 3 = 9 scores', showShape: true }),
+            S.matrix({ key: 'att', x: 110, y: 140, data: CAUSAL, cell: 60, cellH: 44, digits: 2, heat: true, tone: 'orange', rowLabels: TOK, colLabels: TOK, label: 'toy · 3 × 3 causal attention weights', showShape: true }),
             S.box({ key: 'n1', x: 640, y: 170, anchor: 'center', w: 400, h: 50, mono: true, size: 15, tone: 'muted', text: '3 tokens      →  9 scores' }),
             S.box({ key: 'n2', x: 640, y: 240, anchor: 'center', w: 400, h: 50, mono: true, size: 15, tone: 'orange', text: '4,096 tokens  →  16.8 million' }),
             S.box({ key: 'n3', x: 640, y: 310, anchor: 'center', w: 400, h: 50, mono: true, size: 15, tone: 'red', text: '131,072 tokens →  17.2 billion', bold: true }),
@@ -626,7 +630,7 @@
       {
         chapter: 'Context window',
         title: 'Bigger is not automatically better',
-        text: '<p>Context windows have grown fast: GPT-2 had 1 024 tokens, Llama 2 had 4 096, Llama 3.1 has 128k, and some commercial models offer a million or more.</p>' +
+        text: '<p>Context windows have grown fast: GPT-2 had 1,024 tokens, Llama 2 had 4,096, Llama 3.1 has 128k, and some commercial models offer a million or more.</p>' +
           '<p>But a token being <i>inside</i> the window does not guarantee the model uses it well. Models tend to recall information at the very start and end of a long prompt better than information buried in the middle ("lost in the middle").</p>' +
           '<p>And every token in the window costs money and time on every request: prefill processes all of it and the cache stores all of it. Putting only the relevant text in the window is often both cheaper and more accurate — which is the whole argument for RAG in the next section.</p>',
         scene: function () {
@@ -703,19 +707,19 @@
         q: 'A model has 40 layers, 8 KV heads, head_dim 128, and stores the cache in fp16 (2 bytes). How big is the cache per token?',
         options: ['40 KiB', '80 KiB', '160 KiB', '320 KiB'],
         answer: 2,
-        why: '2 (K and V) × 40 × 8 × 128 × 2 bytes = 163 840 bytes = 160 KiB.'
+        why: '2 (K and V) × 40 × 8 × 128 × 2 bytes = 163,840 bytes = 160 KiB.'
       },
       {
-        q: 'With a KV cache, is generating the 10 000th token as fast as generating the 10th?',
-        options: ['Yes — the cache makes every step constant time', 'No — the new query still attends over all 10 000 cached keys and values, and all of them must be read from memory', 'No — the cache must be rebuilt every 1 000 tokens', 'Yes — but only with GQA'],
+        q: 'With a KV cache, is generating the 10,000th token as fast as generating the 10th?',
+        options: ['Yes — the cache makes every step constant time', 'No — the new query still attends over all 10,000 cached keys and values, and all of them must be read from memory', 'No — the cache must be rebuilt every 1,000 tokens', 'Yes — but only with GQA'],
         answer: 1,
         why: 'The cache removes the re-projection of old tokens, not the attention over them. Each step still does one dot product per cached key and reads the whole cache, so per-token cost grows linearly with context length.'
       },
       {
-        q: 'An 8 192-token model receives a 7 500-token prompt with <code>max_tokens = 1000</code>. What is the problem?',
-        options: ['None — only the prompt counts towards the window', '7 500 + 1 000 = 8 500 exceeds the window, so the request may be rejected or the input truncated', 'The KV cache will be too small for the prompt', 'The model will automatically summarise the prompt'],
+        q: 'An 8,192-token model receives a 7,500-token prompt with <code>max_tokens = 1000</code>. What is the problem?',
+        options: ['None — only the prompt counts towards the window', '7,500 + 1,000 = 8,500 exceeds the window, so the request may be rejected or the input truncated', 'The KV cache will be too small for the prompt', 'The model will automatically summarise the prompt'],
         answer: 1,
-        why: 'The window covers prompt plus generated tokens together. 7 500 + 1 000 = 8 500 > 8 192, so the software must reject the request, cut the input, or allow fewer output tokens.'
+        why: 'The window covers prompt plus generated tokens together. 7,500 + 1,000 = 8,500 > 8,192, so the software must reject the request, cut the input, or allow fewer output tokens.'
       }
     ]
   });
