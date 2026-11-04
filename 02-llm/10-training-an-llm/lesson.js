@@ -20,6 +20,11 @@
     return e.map(function (v) { return v / s; });
   }
   function f(v, d) { return Number(v).toFixed(d == null ? 3 : d); }
+  function sci(v) {
+    var e = v.toExponential(1).split('e+');
+    var SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+    return e[0] + ' × 10' + e[1].split('').map(function (d) { return SUP[+d]; }).join('');
+  }
   function sig(x) { return 1 / (1 + Math.exp(-x)); }
 
   var P = softmax(LOGITS);
@@ -184,7 +189,7 @@
       '<line x1="' + x0 + '" y1="' + (y0 + ph) + '" x2="' + (x0 + pw) + '" y2="' + (y0 + ph) + '" stroke="var(--muted)"/>' +
       '<line x1="' + x0 + '" y1="' + y0 + '" x2="' + x0 + '" y2="' + (y0 + ph) + '" stroke="var(--muted)"/>' +
       '<line x1="' + x0 + '" y1="' + Y(1.7) + '" x2="' + (x0 + pw) + '" y2="' + Y(1.7) + '" stroke="var(--t-red)" stroke-dasharray="5 4"/>' +
-      '<text x="' + (x0 + pw) + '" y="' + (Y(1.7) - 8) + '" text-anchor="end" fill="var(--t-red)">irreducible loss (text is genuinely uncertain)</text>' +
+      '<text x="' + X(1.3) + '" y="' + (Y(1.7) - 8) + '" fill="var(--t-red)">irreducible loss (text is genuinely uncertain)</text>' +
       '<polyline fill="none" stroke="var(--t-purple)" stroke-width="3" points="' + pts.join(' ') + '"/>';
     ['1B', '10B', '100B', '1T', '10T'].forEach(function (t, i) {
       s += '<text x="' + X(i) + '" y="' + (y0 + ph + 18) + '" text-anchor="middle" fill="var(--muted)">' + t + '</text>';
@@ -199,11 +204,11 @@
     { t: '<|user|>', r: 0 }, { t: 'Capital', r: 0 }, { t: 'of', r: 0 }, { t: 'France?', r: 0 },
     { t: '<|assistant|>', r: 0 }, { t: 'Paris', r: 1 }, { t: '.', r: 1 }, { t: '<|end|>', r: 1 }
   ];
-  var CX = [85, 195, 275, 360, 490, 625, 705, 800];
+  var CX = [186, 287, 363, 438, 562, 712, 774, 844];
   function chatRow(mask) {
     return CHAT.map(function (c, i) {
       return S.token({
-        key: 'ch' + i, x: CX[i], y: 220, anchor: 'center', text: c.t, size: 15,
+        key: 'ch' + i, x: CX[i], y: 220, anchor: 'center', text: c.t, size: 15, style: 'font-variant-ligatures:none',
         tone: mask ? (c.r ? 'green' : 'red') : (c.r ? 'green' : 'accent'),
         dim: mask && !c.r,
         sub: mask ? (c.r ? 'loss ✓' : 'ignored') : null
@@ -466,7 +471,7 @@
           return [
             title('The pre-training step'),
             S.code({
-              key: 'cd', x: 500, y: 90, anchor: 'top', w: 760, h: 330, title: 'pretrain.py', lang: 'py', hl: [6, 7, 8],
+              key: 'cd', x: 500, y: 90, anchor: 'top', w: 760, h: 270, title: 'pretrain.py', lang: 'py', hl: [6, 7, 8],
               code: 'import torch.nn.functional as F\n\nopt = torch.optim.AdamW(model.parameters(), lr=3e-4)\n\nfor ids in loader:                      # ids: (batch, seq + 1)\n    inputs, targets = ids[:, :-1], ids[:, 1:]\n    logits = model(inputs)              # (batch, seq, vocab)\n    loss = F.cross_entropy(logits.flatten(0, 1), targets.flatten())\n    opt.zero_grad()\n    loss.backward()                     # gradients for every weight\n    opt.step()                          # one small step downhill'
             }),
             note('AdamW is the optimizer almost every LLM uses: gradient descent plus per-weight adaptive step sizes.', 470)
@@ -517,7 +522,7 @@
         title: 'How much compute: 6 · N · D',
         text: '<p>A handy rule: training costs about <b>6 <span class="term">FLOP</span>s per parameter per token</b> — 2 for the forward pass, 4 for the backward pass.</p>' +
           '<div class="formula">compute ≈ 6 · N · D</div>' +
-          '<p>For a 7-billion-parameter model on 2 trillion tokens: 6 × 7×10⁹ × 2×10¹² = <b>' + FLOPS.toExponential(1).replace('e+', '×10^') + ' FLOPs</b>.</p>' +
+          '<p>For a 7-billion-parameter model on 2 trillion tokens: 6 × 7×10⁹ × 2×10¹² = <b>' + sci(FLOPS) + ' FLOPs</b>.</p>' +
           '<p>A modern GPU does about 10¹⁵ FLOP/s at peak, but only ~40% of that in practice. That gives ' + Math.round(GPU_HOURS).toLocaleString('en-US') + ' GPU-hours — about <b>' + f(DAYS_1024, 1) + ' days on 1,024 GPUs</b>.</p>' +
           '<div class="note scale">Frontier models use 10–100× more: tens of thousands of GPUs running for months. A rule of thumb from the "Chinchilla" paper: train on about 20 tokens per parameter for the best loss per FLOP; many modern models go far beyond that to make a smaller model that is cheaper to run.</div>',
         scene: function () {
@@ -526,11 +531,11 @@
             S.box({ key: 'cN', x: 170, y: 190, anchor: 'center', w: 220, h: 70, text: 'N = 7 × 10⁹', mono: true, bold: true, size: 17, tone: 'purple', label: 'parameters' }),
             S.box({ key: 'cD', x: 500, y: 190, anchor: 'center', w: 220, h: 70, text: 'D = 2 × 10¹²', mono: true, bold: true, size: 17, tone: 'accent', label: 'training tokens' }),
             S.box({ key: 'c6', x: 830, y: 190, anchor: 'center', w: 220, h: 70, text: '× 6', mono: true, bold: true, size: 17, tone: 'muted', label: 'FLOPs per param per token' }),
-            S.box({ key: 'cF', x: 500, y: 340, anchor: 'center', w: 420, h: 70, text: '≈ ' + FLOPS.toExponential(1).replace('e+', ' × 10^') + ' FLOPs', mono: true, bold: true, size: 18, tone: 'orange', label: 'total compute' }),
+            S.box({ key: 'cF', x: 500, y: 340, anchor: 'center', w: 420, h: 70, text: 'total ≈ ' + sci(FLOPS) + ' FLOPs', mono: true, bold: true, size: 18, tone: 'orange' }),
             S.arrow({ key: 'cA1', from: 'cN@bottom', to: 'cF@top', tone: 'muted' }),
             S.arrow({ key: 'cA2', from: 'cD@bottom', to: 'cF@top', tone: 'muted' }),
             S.arrow({ key: 'cA3', from: 'c6@bottom', to: 'cF@top', tone: 'muted' }),
-            S.box({ key: 'cG', x: 500, y: 490, anchor: 'center', w: 560, h: 64, text: Math.round(GPU_HOURS).toLocaleString('en-US') + ' GPU-hours  ≈  ' + f(DAYS_1024, 1) + ' days on 1,024 GPUs', mono: true, bold: true, size: 16, tone: 'green', label: 'at 4 × 10¹⁴ useful FLOP/s per GPU' }),
+            S.box({ key: 'cG', x: 500, y: 490, anchor: 'center', w: 560, h: 64, text: Math.round(GPU_HOURS).toLocaleString('en-US') + ' GPU-hours  ≈  ' + f(DAYS_1024, 1) + ' days on 1,024 GPUs', mono: true, bold: true, size: 16, tone: 'green', sub: 'at 4 × 10¹⁴ useful FLOP/s per GPU (40% of 10¹⁵ peak)' }),
             S.arrow({ key: 'cA4', from: 'cF@bottom', to: 'cG@top', tone: 'muted' })
           ];
         }
@@ -581,13 +586,13 @@
         chapter: 'Instruction tuning',
         title: 'The chat template',
         text: '<p>A conversation has to become one token sequence, because the model only reads sequences. The <span class="term">chat template</span> glues the turns together with special tokens:</p>' +
-          '<p><code>&lt;|user|&gt;</code> marks the user\'s turn, <code>&lt;|assistant|&gt;</code> marks where the model should start answering, and <code>&lt;|end|&gt;</code> marks the end of the answer.</p>' +
+          '<p><code style="font-variant-ligatures:none">&lt;|user|&gt;</code> marks the user\'s turn, <code style="font-variant-ligatures:none">&lt;|assistant|&gt;</code> marks where the model should start answering, and <code style="font-variant-ligatures:none">&lt;|end|&gt;</code> marks the end of the answer.</p>' +
           '<p>These special tokens are new vocabulary entries. After SFT, the model has learned: <i>after &lt;|assistant|&gt; comes an answer, and after the answer comes &lt;|end|&gt;</i> — which is how generation knows when to stop.</p>',
-        code: 'msgs = [{"role": "user", "content": "Capital of France?"},\n        {"role": "assistant", "content": "Paris."}]\ntext = tokenizer.apply_chat_template(msgs, tokenize=False)',
+        code: 'msgs = [\n  {"role": "user", "content": "Capital of France?"},\n  {"role": "assistant", "content": "Paris."}]\ntext = tok.apply_chat_template(msgs,\n                               tokenize=False)',
         scene: function () {
           return [title('One conversation → one token sequence')].concat(chatRow(false), [
-            S.region({ key: 'rgU', x: 40, y: 165, w: 525, h: 110, title: 'user turn', tone: 'accent' }),
-            S.region({ key: 'rgA', x: 580, y: 165, w: 270, h: 110, title: 'assistant turn', tone: 'green' }),
+            S.region({ key: 'rgU', x: 125, y: 165, w: 520, h: 110, title: 'user turn', tone: 'accent' }),
+            S.region({ key: 'rgA', x: 665, y: 165, w: 250, h: 110, title: 'assistant turn', tone: 'green' }),
             note('Every model family uses its own exact tokens. Using the wrong template at inference is a classic bug: the model sees a format it was never trained on.', 400)
           ]);
         }
@@ -601,8 +606,8 @@
           '<div class="note warn">The prompt still goes through the model — the answer tokens need it as context. Masking removes the prompt from the <i>loss</i>, not from the input.</div>',
         scene: function () {
           return [title('Loss mask: prompt ignored, response trained')].concat(chatRow(true), [
-            S.region({ key: 'rgU', x: 40, y: 165, w: 525, h: 110, title: 'user turn — masked', tone: 'red' }),
-            S.region({ key: 'rgA', x: 580, y: 165, w: 270, h: 110, title: 'assistant turn — trained', tone: 'green' }),
+            S.region({ key: 'rgU', x: 125, y: 165, w: 520, h: 110, title: 'user turn — masked', tone: 'red' }),
+            S.region({ key: 'rgA', x: 665, y: 165, w: 250, h: 110, title: 'assistant turn — trained', tone: 'green' }),
             S.box({ key: 'mfm', x: 500, y: 400, anchor: 'center', w: 600, h: 56, text: 'loss = mean of −ln p(token) over the 3 green tokens only', size: 15, tone: 'orange' })
           ]);
         }
@@ -626,7 +631,7 @@
       {
         chapter: 'Instruction tuning',
         title: 'After SFT: it answers',
-        text: '<p>Same prompt, now through the instruction-tuned model: it answers <span class="c-green">"The capital of France is Paris."</span> and stops at <code>&lt;|end|&gt;</code>.</p>' +
+        text: '<p>Same prompt, now through the instruction-tuned model: it answers <span class="c-green">"The capital of France is Paris."</span> and stops at <code style="font-variant-ligatures:none">&lt;|end|&gt;</code>.</p>' +
           '<p>But SFT has a ceiling. It can only imitate the examples it was shown, and for most prompts there are many acceptable answers — some clearer, kinder or more accurate than others. Writing the perfect answer for every prompt is expensive; <b>judging</b> which of two answers is better is much cheaper.</p>' +
           '<p>That observation is the basis of stage 3.</p>',
         scene: function () {
@@ -689,7 +694,7 @@
           '<div class="formula">P(A ≻ B) = σ(r(A) − r(B)) = σ(' + f(RA - RB, 1) + ') = ' + f(PAB, 4) + '</div>' +
           '<p>The loss is cross-entropy again — on the human\'s choice: <code>−ln ' + f(PAB, 4) + ' = ' + f(RM_LOSS, 4) + '</code>. Gradient descent widens the gap between chosen and rejected scores, so the loss shrinks.</p>' +
           '<p>Why a difference? Humans are good at "which is better" but inconsistent at absolute scores. Comparing pairs sidesteps that.</p>',
-        code: 'r_chosen  = reward_model(prompt, chosen)    # 1.2\nr_rejected = reward_model(prompt, rejected) # -0.3\nloss = -F.logsigmoid(r_chosen - r_rejected) # 0.2014',
+        code: 'r_a = reward_model(prompt, chosen)    # 1.2\nr_b = reward_model(prompt, rejected)  # -0.3\nloss = -F.logsigmoid(r_a - r_b)       # 0.2014',
         scene: function () {
           return [
             title('Bradley-Terry: σ(r_A − r_B)'),
@@ -811,7 +816,7 @@
             S.matrix(GLB),
             S.text({ key: 'eq', x: 735, y: 300, anchor: 'center', text: '=', size: 26, bold: true, tone: 'muted' }),
             S.matrix(cp(GDW, { hl: { cells: [[2, 0]], tone: 'orange' }, cellFrom: 'LB' })),
-            note('Rank 1: every row of ΔW is B scaled by one entry of A. Rows 0 and 2 point the same way; row 1 the opposite way.', 470)
+            note('Rank 1: every row of ΔW is B scaled by one entry of A. Rows 0, 2 and 3 point the same way as B; row 1 points the opposite way.', 470)
           ];
         }
       },
@@ -903,7 +908,7 @@
           '<ul><li><b>Merge</b>: compute <code>W + A · B</code> once and save it as the new weight. The model is now ordinary again — no extra cost at inference. Here that gives the matrix on the right.</li>' +
           '<li><b>Keep separate</b>: keep one frozen base model and many small <span class="term">adapter</span>s — one per customer or task — and plug in the right one per request.</li></ul>' +
           '<p>That is the end of the pipeline: random weights → pre-training → instruction tuning → preference tuning → (optionally) your own LoRA.</p>',
-        code: 'from peft import LoraConfig, get_peft_model\n\ncfg = LoraConfig(r=8, lora_alpha=16,\n                 target_modules=["q_proj", "v_proj"])\nmodel = get_peft_model(base_model, cfg)   # W frozen, A and B trainable\nmodel.print_trainable_parameters()       # ~0.1% of all parameters\n# ...train as usual, then:\nmodel = model.merge_and_unload()          # W ← W + ΔW',
+        code: 'from peft import LoraConfig, get_peft_model\n\ncfg = LoraConfig(r=8, lora_alpha=16,\n    target_modules=["q_proj", "v_proj"])\n# W frozen, A and B trainable:\nmodel = get_peft_model(base_model, cfg)\nmodel.print_trainable_parameters()  # ~0.1%\n# ...train as usual, then W <- W + dW:\nmodel = model.merge_and_unload()',
         scene: function () {
           return [
             title('W + ΔW → one merged matrix'),
