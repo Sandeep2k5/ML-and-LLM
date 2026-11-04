@@ -527,16 +527,16 @@
           '<li><code>A.T</code> — the transpose</li>' +
           '<li><code>X @ W</code> — a layer applied to a whole batch of tokens</li></ul>' +
           '<div class="note">Do not confuse <code>A @ B</code> with <code>A * B</code>. The star multiplies cell by cell and needs equal shapes; it is a different operation.</div>',
-        code: 'import torch\nX = torch.randn(2048, 4096)   # tokens × dims\nW = torch.randn(4096, 4096)   # learned weights\nQ = X @ W                     # (2048, 4096)',
+        code: 'import torch\nX = torch.randn(2048, 4096)  # tokens, dims\nW = torch.randn(4096, 4096)  # weights\nQ = X @ W    # shape (2048, 4096)',
         codeTitle: 'the same thing, real size (PyTorch)',
         scene: function (S) {
           return [
             title(S, 'Everything in this lesson, in numpy'),
             S.code({
-              key: 'cd', x: 70, y: 80, w: 860, h: 420, title: 'matmul.py', lang: 'py', hl: [5],
+              key: 'cd', x: 70, y: 90, w: 860, h: 330, title: 'matmul.py', lang: 'py', hl: [5],
               code: 'import numpy as np\n\nA = np.array([[1, 2, 3], [4, 5, 6]])    # (2, 3)\nB = np.array([[1, 0], [0, 1], [2, 1]])  # (3, 2)\nC = A @ B                               # (2, 2)\nprint(C)            # [[ 7  5]\n                    #  [16 11]]\nprint(A @ B[:, 0])  # [ 7 16]   matrix × vector\nprint((B @ A).shape)  # (3, 3)  order matters\nprint((A @ A.T).shape)  # (2, 2)  transpose fixes the shapes\nA @ A   # ValueError: matmul: ... size 2 is different from 3'
             }),
-            S.text({ key: 'side', x: 500, y: 520, anchor: 'top', w: 760, cls: 'wrap center neutraltext', size: 14, text: 'C[i, j] == A[i, :] @ B[:, j] — row i dotted with column j, for every i and j.' })
+            S.text({ key: 'side', x: 500, y: 450, anchor: 'top', w: 760, cls: 'wrap center neutraltext', size: 14, text: 'C[i, j] == A[i, :] @ B[:, j] — row i dotted with column j, for every i and j.' })
           ];
         }
       }
