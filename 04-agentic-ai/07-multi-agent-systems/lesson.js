@@ -204,7 +204,7 @@
           return [
             title('One agent, one loop, four tools'),
             taskStrip(),
-            S.box({ key: 'single', x: 500, y: 200, anchor: 'center', w: 240, h: 66, text: 'single agent', tone: 'purple', bold: true, size: 17, sub: 'one context window' }),
+            S.box({ key: 'single', x: 500, y: 200, anchor: 'center', w: 240, h: 66, text: 'single agent', tone: 'purple', bold: true, size: 17, label: 'one context window' }),
             S.box({ key: 'st0', x: 140, y: 380, anchor: 'center', w: 190, h: 42, text: 'get_weather()', tone: 'yellow', mono: true, size: 14 }),
             S.box({ key: 'st1', x: 380, y: 380, anchor: 'center', w: 220, h: 42, text: 'search_restaurants()', tone: 'yellow', mono: true, size: 14 }),
             S.box({ key: 'st2', x: 620, y: 380, anchor: 'center', w: 190, h: 42, text: 'book_table()', tone: 'yellow', mono: true, size: 14 }),
@@ -233,7 +233,7 @@
           return [
             title('The single-agent run: 2 model calls'),
             taskStrip({ dim: true }),
-            S.box({ key: 'single', x: 500, y: 200, anchor: 'center', w: 240, h: 66, text: 'single agent', tone: 'purple', bold: true, size: 17, sub: 'one context window', glow: true }),
+            S.box({ key: 'single', x: 500, y: 200, anchor: 'center', w: 240, h: 66, text: 'single agent', tone: 'purple', bold: true, size: 17, label: 'one context window', glow: true }),
             S.box({ key: 'st0', x: 140, y: 380, anchor: 'center', w: 190, h: 42, text: 'get_weather()', tone: 'yellow', mono: true, size: 14, glow: true }),
             S.box({ key: 'st1', x: 380, y: 380, anchor: 'center', w: 220, h: 42, text: 'search_restaurants()', tone: 'yellow', mono: true, size: 14, glow: true }),
             S.box({ key: 'st2', x: 620, y: 380, anchor: 'center', w: 190, h: 42, text: 'book_table()', tone: 'yellow', mono: true, size: 14, dim: true }),
@@ -257,7 +257,7 @@
           'competing for attention with the part that matters.</p>',
         scene: function (S) {
           var out = [title('One agent, ' + BIG_TOOLS + ' tools: ' + n(BIG_SCHEMAS) + ' tokens of schemas per call'), taskStrip({ dim: true })];
-          out.push(S.box({ key: 'single', x: 500, y: 160, anchor: 'center', w: 240, h: 66, text: 'single agent', tone: 'purple', bold: true, size: 17, sub: 'one context window' }));
+          out.push(S.box({ key: 'single', x: 500, y: 160, anchor: 'center', w: 240, h: 66, text: 'single agent', tone: 'purple', bold: true, size: 17, label: 'one context window' }));
           var names = ['weather', 'dining', 'book', 'calc', 'maps', 'transit', 'flights', 'hotels', 'calendar', 'email', 'sms', 'pay', 'refund', 'currency', 'translate',
             'reviews', 'events', 'museums', 'tickets', 'taxi', 'car hire', 'visa', 'insurance', 'contacts', 'notes', 'files', 'search', 'news', 'loyalty', 'support'];
           for (var i = 0; i < BIG_TOOLS; i++) {
@@ -326,13 +326,13 @@
         text: '<p>How does an agent "start" another agent? With nothing new at all. The orchestrator is given one tool, <code>delegate(agent, task)</code>. ' +
           'When it calls that tool, <i>your code</i> runs a whole sub-agent loop and returns that agent’s final answer as the tool result.</p>' +
           '<p>From the orchestrator’s point of view a sub-agent is a slow, clever tool. Everything from lesson 2 about schemas, tool calls and tool results still applies.</p>',
-        code: 'DELEGATE = {\n  "name": "delegate",\n  "description": "Give a self-contained sub-task to a specialist agent. "\n                 "Returns that agent\'s short final report.",\n  "input_schema": {\n    "type": "object",\n    "properties": {\n      "agent": {"type": "string",\n                "enum": ["weather", "restaurants", "booking"]},\n      "task":  {"type": "string",\n                "description": "Everything the specialist needs to know."}\n    },\n    "required": ["agent", "task"]\n  }\n}',
+        code: 'DELEGATE = {\n  "name": "delegate",\n  "description":\n    "Give a self-contained sub-task to a "\n    "specialist agent. Returns its short "\n    "final report.",\n  "input_schema": {\n    "type": "object",\n    "properties": {\n      "agent": {"type": "string", "enum":\n        ["weather", "restaurants", "booking"]},\n      "task": {"type": "string",\n        "description": "Everything the "\n          "specialist needs to know."}\n    },\n    "required": ["agent", "task"]\n  }\n}',
         codeTitle: 'the orchestrator’s only tool',
         scene: function (S) {
           return [title('A sub-agent is a tool whose body is another agent'), taskStrip({ dim: true })].concat(
             team({ orch: { glow: true }, rA: { dim: true }, bA: { dim: true }, tR: { dim: true }, tB: { dim: true }, tW: { dim: true },
               arrows: { dW: { tone: 'orange', flow: true, width: 3, label: 'delegate(...)', labelDx: -64 }, dR: { dim: true }, dB: { dim: true }, uW: { dim: true }, uR: { dim: true }, uB: { dim: true } } }),
-            [S.code({ key: 'dcall', x: 590, y: 222, w: 380, h: 50, lang: 'json', code: '{"agent":"weather","task":"Will it rain in Paris tomorrow? ..."}' }),
+            [S.box({ key: 'dcall', x: 30, y: 124, w: 300, h: 80, mono: true, size: 12.5, tone: 'orange', text: '{"agent": "weather",\n "task": "Will it rain in Paris\n  tomorrow? Return rain_prob."}' }),
               foot('The JSON in the orchestrator’s tool call is the whole interface. The weather agent will never see the user’s message, only this.', 470)]);
         }
       },
@@ -412,8 +412,8 @@
           return [title('A ' + n(W2) + '-token context becomes a ' + TK.wRep + '-token report')].concat(
             team({ wA: { tone: 'green' }, orch: { glow: true }, rA: { dim: true }, bA: { dim: true }, tR: { dim: true }, tB: { dim: true }, tW: { dim: true },
               arrows: { dW: { tone: 'green', flow: true, width: 3 }, dR: { dim: true }, dB: { dim: true }, uR: { dim: true }, uB: { dim: true }, uW: { dim: true } } }, 'left'),
-            [S.token({ key: 'wrep', x: 200, y: 236, anchor: 'center', text: '"Rain likely: 80%, 14°C"', tone: 'green', size: 13, from: 'wA', glow: true }),
-              S.box({ key: 'discard', x: 785, y: 260, anchor: 'center', w: 330, h: 150, tone: 'muted', size: 13.5, dim: true,
+            [S.box({ key: 'wrep', x: 785, y: 160, anchor: 'center', w: 330, h: 60, text: 'kept → orchestrator:\n"Rain likely: 80%, 14°C"', tone: 'green', size: 14, bold: true, from: 'wA', glow: true }),
+              S.box({ key: 'discard', x: 785, y: 320, anchor: 'center', w: 330, h: 150, tone: 'muted', size: 13.5, dim: true,
                 text: 'discarded with the sub-agent:\n\nsystem prompt ' + TK.wSys + '\nget_weather schema ' + TK.wTool + '\nraw JSON + tool call ' + (TK.wCall + TK.wRes) }),
               foot('Kept: ' + TK.wRep + ' tokens. Discarded: ' + n(W2 - TK.wBrief) + ' tokens of working material.', 470)]);
         }
@@ -426,7 +426,7 @@
         text: '<p>Back to the plan: weather and restaurants do not depend on each other. So the orchestrator emits <b>both</b> delegate calls in one turn, ' +
           'and your code starts both sub-agents at once. This is <span class="term">fan-out</span>.</p>' +
           '<p>The booking agent stays idle. Its sub-task is gated on both results, so starting it now would be a guess.</p>',
-        code: 'import asyncio\n\nasync def fan_out(calls):\n    # calls = the orchestrator\'s delegate() tool calls from ONE turn\n    reports = await asyncio.gather(*[\n        run_agent(AGENTS[c.input["agent"]], c.input["task"])\n        for c in calls\n    ])\n    return [tool_result(c.id, r) for c, r in zip(calls, reports)]',
+        code: 'import asyncio\n\nasync def fan_out(calls):\n    # all delegate() calls from ONE turn\n    reports = await asyncio.gather(*[\n        run_agent(AGENTS[c.input["agent"]],\n                  c.input["task"])\n        for c in calls\n    ])\n    return [tool_result(c.id, r)\n            for c, r in zip(calls, reports)]',
         codeTitle: 'fan-out in your code',
         scene: function () {
           return [title('Fan-out: two sub-agents, one moment'), taskStrip({ dim: true })].concat(
@@ -461,7 +461,7 @@
           out.push(bar('p2', 1, LLM, LAT_R, 'restaurants ' + f1(LAT_R), 'orange', 260));
           out.push(bar('p3', 0, LLM + LAT_R, LLM, 'answer', 'purple', 260));
           out.push(S.text({ key: 'tpar', x: X0 + LAT_PAR * PX + 10, y: 278, anchor: 'left', text: f1(LAT_PAR) + ' s', size: 15, bold: true, tone: 'green' }));
-          out.push(S.text({ key: 'wait', x: X0 + (LLM + LAT_W) * PX + 4, y: 327, text: 'waits', size: 12, italic: true, tone: 'muted' }));
+          out.push(S.text({ key: 'wait', x: X0 + (LLM + LAT_W) * PX + 8, y: 270, text: 'waits', size: 12, italic: true, tone: 'muted' }));
 
           for (var t = 0; t <= 7; t++) {
             out.push(S.text({ key: 'tick' + t, x: X0 + t * PX, y: 380, anchor: 'top', text: t + ' s', size: 12, tone: 'muted' }));
@@ -550,7 +550,7 @@
           '<p>A <b>triage</b> agent reads the user’s first message, decides which specialist should own it, and transfers the <b>whole conversation</b> to that agent. ' +
           'The triage agent then steps out. The specialist talks to the user directly from then on.</p>' +
           '<div class="note warn">Hand-off is not delegation. In delegation the orchestrator keeps control and gets a report back. In a hand-off control moves, and nothing comes back to the first agent.</div>',
-        code: 'from agents import Agent, Runner   # OpenAI Agents SDK\n\nbooking = Agent(name="Booking", instructions="You book restaurant tables...",\n                tools=[search_restaurants, book_table])\nweather = Agent(name="Weather", instructions="You answer weather questions...",\n                tools=[get_weather])\ntriage  = Agent(name="Triage",\n                instructions="Route the user to the right specialist.",\n                handoffs=[booking, weather])\n\nresult = Runner.run_sync(triage, "Book a table for 2 near the Louvre...")',
+        code: '# OpenAI Agents SDK\nfrom agents import Agent, Runner\n\nbooking = Agent(\n    name="Booking",\n    instructions="You book tables...",\n    tools=[search_restaurants, book_table])\nweather = Agent(\n    name="Weather",\n    instructions="You answer weather...",\n    tools=[get_weather])\ntriage = Agent(\n    name="Triage",\n    instructions="Route to a specialist.",\n    handoffs=[booking, weather])\n\nresult = Runner.run_sync(\n    triage, "Book a table for 2 near...")',
         codeTitle: 'hand-offs in a real SDK',
         scene: function (S) {
           return [title('Hand-off: control moves to the specialist'),
@@ -709,11 +709,10 @@
           '<p>The defence is boring and essential: <b>budgets</b> enforced by your code, not by the prompt.</p>' +
           '<ul><li>a maximum number of turns per agent</li><li>a maximum number of delegations per task</li><li>a token or cost ceiling for the whole run</li></ul>' +
           '<p>When a budget runs out, the agent must return its best partial answer and say what it could not finish.</p>',
-        code: 'async def run_agent(agent, task, max_turns=8):\n    messages = [{"role": "user", "content": task}]\n    for turn in range(max_turns):\n        resp = await client.messages.create(\n            model=MODEL, max_tokens=1024,\n            system=agent.system, tools=agent.tools, messages=messages)\n        if resp.stop_reason != "tool_use":\n            return final_text(resp)            # the short report\n        messages.append({"role": "assistant", "content": resp.content})\n        messages.append({"role": "user", "content": run_tools(resp)})\n    return "Budget exhausted after %d turns. Partial: ..." % max_turns',
-        codeTitle: 'a sub-agent loop with a hard turn budget (Anthropic SDK)',
+        
         scene: function (S) {
           return [title('Budgets live in code, not in the prompt'),
-            S.code({ key: 'bcode', x: 70, y: 90, w: 860, h: 330, lang: 'py', hl: [3, 11], title: 'agents/run.py',
+            S.code({ key: 'bcode', x: 70, y: 90, w: 860, h: 330, lang: 'py', hl: [3, 11], title: 'agents/run.py — sub-agent loop with a hard turn budget (Anthropic SDK)',
               code: 'async def run_agent(agent, task, max_turns=8):\n    messages = [{"role": "user", "content": task}]\n    for turn in range(max_turns):                  # hard cap\n        resp = await client.messages.create(\n            model=MODEL, max_tokens=1024,\n            system=agent.system, tools=agent.tools, messages=messages)\n        if resp.stop_reason != "tool_use":\n            return final_text(resp)                # the short report\n        messages.append({"role": "assistant", "content": resp.content})\n        messages.append({"role": "user", "content": run_tools(resp)})\n    return f"Budget exhausted after {max_turns} turns. Partial: ..."' }),
             foot('Line 3 bounds the loop. Line 11 is what the orchestrator receives when it runs out — an honest partial report, never silence.', 450)];
         }
@@ -780,7 +779,7 @@
             team({ orch: { glow: true },
               arrows: { dW: { tone: 'green', flow: true }, dR: { tone: 'green', flow: true }, dB: { tone: 'red', dashed: true, label: 'gated', labelDx: 30 }, uW: { tone: 'yellow', flow: true }, uR: { tone: 'yellow', flow: true } } }),
             [S.token({ key: 'n1', x: 345, y: 172, anchor: 'center', text: '1 plan', tone: 'orange', size: 13 }),
-              S.token({ key: 'n2', x: 300, y: 238, anchor: 'center', text: '2 fan-out', tone: 'orange', size: 13 }),
+              S.token({ key: 'n2', x: 250, y: 218, anchor: 'center', text: '2 fan-out', tone: 'orange', size: 13 }),
               S.token({ key: 'n3', x: 345, y: 420, anchor: 'center', text: '3 loops', tone: 'orange', size: 13 }),
               S.token({ key: 'n4', x: 735, y: 172, anchor: 'center', text: '4-5 reports + gate', tone: 'orange', size: 13 }),
               foot('Two calls each, six in total, ' + n(MULTI_IN) + ' tokens — and no booking, because it is going to rain.', 470)]);
