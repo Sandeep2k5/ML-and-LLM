@@ -318,7 +318,7 @@
             S.box({ key: 'rid', x: 80, y: 140, w: 200, h: 56, text: 'chunk-0007', tone: 'neutral', mono: true, bold: true, label: 'id' }),
             S.vector({ key: 'rv', x: 330, y: 130, values: [0.031, -0.112, 0.067, 0.009], cell: 72, cellH: 36, digits: 3, tone: 'teal', label: 'vector (1536 numbers, 4 shown)', showShape: '1536' }),
             S.box({ key: 'rt', x: 80, y: 270, w: 560, h: 60, text: 'New employees receive 20 days of paid vacation per year, accrued monthly.', tone: 'teal', size: 14, cls: 'wrap', label: 'text' }),
-            S.code({ key: 'rm', x: 80, y: 380, w: 560, h: 110, title: 'metadata', lang: 'json', code: '{"source": "handbook.pdf", "page": 2,\n "section": "Time off", "updated": "2026-01-15"}' }),
+            S.code({ key: 'rm', x: 80, y: 380, w: 560, h: 90, title: 'metadata', lang: 'json', code: '{"source": "handbook.pdf", "page": 2,\n "section": "Time off", "updated": "2026-01-15"}' }),
             S.box({ key: 'why', x: 700, y: 170, w: 260, h: 260, text: 'Search uses the vector.\n\nThe LLM gets the text.\n\nFilters and citations use the metadata.', tone: 'orange', size: 15, bold: true, cls: 'wrap' })
           ];
         }
@@ -334,7 +334,7 @@
           return [
             title('upsert once, query on every question'),
             S.code({
-              key: 'cd', x: 60, y: 90, w: 880, h: 330, title: 'rag/store.py', lang: 'py', hl: [5, 6, 7, 8, 11, 12],
+              key: 'cd', x: 60, y: 100, w: 880, h: 300, title: 'rag/store.py', lang: 'py', hl: [5, 6, 7, 8, 11, 12],
               code: 'import chromadb\nclient = chromadb.PersistentClient(path="./db")\ncol = client.get_or_create_collection("handbook", metadata={"hnsw:space": "cosine"})\n\ncol.upsert(ids=["chunk-0007", "chunk-0008"],\n           embeddings=[vac_vec, sick_vec],\n           documents=[vac_text, sick_text],\n           metadatas=[{"source": "handbook.pdf", "page": 2}, {"source": "handbook.pdf", "page": 2}])\n\n# ... at question time ...\nres = col.query(query_embeddings=[q_vec], n_results=2)\nprint(res["documents"][0])   # [vac_text, sick_text]'
             }),
             S.text({ key: 'n', x: 500, y: 450, anchor: 'top', w: 800, cls: 'wrap center neutraltext', size: 14, text: '"hnsw:space": "cosine" picks the similarity metric from lesson 03, and hints at the index Chroma builds underneath — HNSW, the second half of this lesson.' })
@@ -618,14 +618,14 @@
         text: '<p>Two settings control an HNSW index:</p>' +
           '<ul><li><span class="term">M</span> — links per node (we used 3; real indexes use 16–64). More links = fewer dead ends, better recall, more memory.</li>' +
           '<li><span class="term">efSearch</span> — how many candidates to keep while walking. A pure greedy walk (ef = 1) can get stuck at a node that is closer than its neighbours but not the true nearest; a bigger candidate list explores past such traps.</li></ul>' +
-          '<div class="note warn">HNSW is the default in most vector databases (pgvector, Qdrant, Weaviate, Chroma, Elasticsearch) because it gives excellent recall at low latency. Its cost is memory: the whole graph — links included — lives in RAM.</div>',
+          '<div class="note">HNSW is the default in most vector databases (pgvector, Qdrant, Weaviate, Chroma, Elasticsearch) because it gives excellent recall at low latency. Its cost is memory: the whole graph — links included — lives in RAM.</div>',
         code: 'import faiss\nindex = faiss.IndexHNSWFlat(d, 32)  # M=32\nindex.add(X)\nindex.hnsw.efSearch = 64\nD, I = index.search(q, 2)',
         codeTitle: 'HNSW in FAISS',
         scene: function (S) {
           return [title('Tuning HNSW'),
             S.box({ key: 'm', x: 80, y: 130, w: 380, h: 140, text: 'M = links per node\n\n↑ recall   ↑ memory   ↑ build time', tone: 'purple', size: 16, bold: true, cls: 'wrap', label: 'set when building' }),
             S.box({ key: 'ef', x: 540, y: 130, w: 380, h: 140, text: 'efSearch = candidates kept\n\n↑ recall   ↑ latency', tone: 'orange', size: 16, bold: true, cls: 'wrap', label: 'set per query' }),
-            S.code({ key: 'pg', x: 80, y: 330, w: 840, h: 150, title: 'the same thing in Postgres with pgvector', lang: 'py', plain: true,
+            S.code({ key: 'pg', x: 80, y: 330, w: 840, h: 120, title: 'the same thing in Postgres with pgvector', lang: 'py', plain: true,
               code: 'CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64);\nSET hnsw.ef_search = 40;\nSELECT text FROM chunks ORDER BY embedding <=> $1 LIMIT 2;' })
           ];
         }
@@ -673,7 +673,7 @@
         codeTitle: 'Chroma filter',
         scene: function (S) {
           return [title('where source = "handbook.pdf"'),
-            map({ query: true, good: TRUE2, assign: P.map(function (p) { return p.src === 'it-policy.md' ? 3 : 2; }), dimIdx: function (i) { return P[i].src !== 'handbook.pdf'; } }),
+            map({ query: true, good: TRUE2, dimIdx: function (i) { return P[i].src !== 'handbook.pdf'; } }),
             S.box({ key: 'f1', x: 590, y: 140, w: 370, h: 56, text: '12 handbook.pdf chunks eligible', tone: 'teal', size: 15, bold: true }),
             S.box({ key: 'f2', x: 590, y: 220, w: 370, h: 56, text: '4 it-policy.md chunks filtered out', tone: 'muted', size: 15, bold: true }),
             S.box({ key: 'f3', x: 590, y: 300, w: 370, h: 56, text: 'returned: vacation, sick leave', tone: 'green', size: 15, bold: true })
