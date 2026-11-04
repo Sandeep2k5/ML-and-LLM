@@ -150,6 +150,9 @@ kbd {
    Lesson page chrome
    ========================================================================== */
 .lv-page { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+/* On wide screens the page is exactly one window tall: a long panel (the recap quiz)
+   scrolls inside itself instead of stretching the page and pushing the stage down. */
+@media (min-width: 961px) { .lv-page { height: 100vh; height: 100dvh; } }
 
 .lv-top {
   display: flex; align-items: center; gap: 14px;

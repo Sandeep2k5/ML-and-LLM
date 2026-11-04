@@ -1444,21 +1444,35 @@
           key: 'rc.sub', x: 500, y: 92, anchor: 'top', text: lessonTitle,
           size: 14, tone: 'muted', cls: 'center'
         }));
-        var y = 142, i, lines, bh;
+        /* Fit the bullets between the subtitle and the button (y 136..490): measure each
+           one, then spread the spare height as gaps, shrinking the type if it is tight. */
+        var top = 136, bottom = 490, i, size = 14.5, lineH = 21, perLine = 92;
+        function heights() {
+          return summary.map(function (s) {
+            return Math.max(30, Math.ceil(stripHtml(s).length / perLine) * lineH);
+          });
+        }
+        var hs = heights(), total = hs.reduce(function (a, b) { return a + b; }, 0);
+        if (total + (summary.length - 1) * 8 > bottom - top) {
+          size = 13; lineH = 18.5; perLine = 104; hs = heights();
+          total = hs.reduce(function (a, b) { return a + b; }, 0);
+        }
+        var gap = summary.length > 1 ? (bottom - top - total) / (summary.length - 1) : 0;
+        gap = Math.max(4, Math.min(24, gap));
+        var y = top + Math.max(0, (bottom - top - total - gap * (summary.length - 1)) / 2);
         for (i = 0; i < summary.length; i++) {
-          lines = Math.max(1, Math.ceil(stripHtml(summary[i]).length / 80));
-          bh = lines * 21;
+          var mid = y + hs[i] / 2;
           out.push(S.box({
-            key: 'rc.b' + i, x: 116, y: y, w: 30, h: 30, anchor: 'tl',
+            key: 'rc.b' + i, x: 116, y: mid - 15, w: 30, h: 30, anchor: 'tl',
             text: String(i + 1), tone: 'green', bold: true, size: 13.5,
             delay: i * 90, allowOverlap: true
           }));
           out.push(S.text({
-            key: 'rc.t' + i, x: 160, y: y + 15, anchor: 'left', w: 712,
-            html: summary[i], size: 14.5, tone: 'neutral', cls: 'wrap neutraltext',
+            key: 'rc.t' + i, x: 160, y: mid, anchor: 'left', w: 712,
+            html: summary[i], size: size, tone: 'neutral', cls: 'wrap neutraltext',
             delay: i * 90, allowOverlap: true
           }));
-          y += Math.max(42, bh + 20);
+          y += hs[i] + gap;
         }
         out.push(S.html({
           key: 'rc.next', x: 500, y: 552, anchor: 'bottom', w: 420, h: 42,
