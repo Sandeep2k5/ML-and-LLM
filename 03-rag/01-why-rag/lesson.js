@@ -66,7 +66,7 @@
   var RIGHT = '"New employees get 20 days\nof paid vacation per year,\naccrued monthly."\n[handbook.pdf, p.2]';
 
   function chunkBox(c, x, y, w, o) {
-    var p = { key: 'ch-' + c.id, x: x, y: y, w: w, h: 50, tone: 'teal', size: 13, text: c.text, style: 'text-align:left' };
+    var p = { key: 'ch-' + c.id, x: x, y: y, w: w, h: 50, tone: 'teal', size: 13, text: c.text };
     for (var k in o) p[k] = o[k];
     return S.box(p);
   }
@@ -103,7 +103,7 @@
       out.push(S.box({ key: b.k, x: b.x, y: QRY_Y, anchor: 'center', w: 104, h: 64, text: b.t, tone: (extra.tone && extra.tone[b.k]) || b.tone, bold: true, size: 14, sub: b.sub, dim: focus === 'idx', glow: extra.glow === b.k }));
       if (i) out.push(S.arrow({ key: 'pa-q' + i, from: QRY[i - 1].k, to: b.k, tone: 'accent', flow: focus === 'qry', dim: focus === 'idx' }));
     });
-    out.push(S.arrow({ key: 'pa-link', points: ['p-store@bottom', [860, 300], [400, 300], 'p-search@top'], tone: 'teal', dashed: true, label: 'search reads the store', labelDy: -12, dim: !!focus && focus !== 'qry' }));
+    out.push(S.arrow({ key: 'pa-link', points: [[860, 234], [860, 300], [400, 300], 'p-search@top'], tone: 'teal', dashed: true, label: 'search reads the store', labelDy: -12, dim: !!focus && focus !== 'qry' }));
     return out;
   }
 
@@ -187,9 +187,10 @@
             S.arrow({ key: 'a-q', from: 'q', to: 'llm', tone: 'accent', dim: true }),
             ans(WRONG, 'red', { label: 'answer — wrong' }),
             S.arrow({ key: 'a-ans', from: 'llm', to: 'ans', tone: 'red', dim: true }),
-            S.doc({ key: 'hb', x: 560, y: 360, w: 120, h: 112, icon: '📄', title: 'handbook.pdf', lines: 5, tone: 'teal', sub: 'page 2 of 3' }),
-            S.box({ key: 'truth', x: 720, y: 368, w: 250, h: 96, tone: 'teal', size: 13.5, text: '"New employees receive 20 days of paid vacation per year, accrued monthly."', label: 'what the handbook actually says' }),
-            S.arrow({ key: 'a-x', from: 'truth@top', to: 'ans@bottom', tone: 'red', dashed: true, label: '15 ≠ 20', labelDx: 34 }),
+            S.doc({ key: 'hb', x: 330, y: 380, w: 120, h: 112, icon: '📄', title: 'handbook.pdf', lines: 5, tone: 'teal', sub: 'page 2 of 3' }),
+            S.box({ key: 'truth', x: 480, y: 392, w: 260, h: 90, tone: 'teal', size: 13.5, text: '"New employees receive 20 days of paid vacation per year, accrued monthly."', label: 'what the handbook actually says' }),
+            S.token({ key: 'neq', x: 845, y: 400, anchor: 'top', text: '15 ≠ 20', tone: 'red', size: 18, bold: true, pulse: true }),
+            S.arrow({ key: 'a-x', from: 'truth@right', to: 'neq@left', tone: 'red', dashed: true }),
             note('Same question, same model — and the true answer was sitting in a file the company already had.', 528)
           ];
         }
@@ -227,9 +228,9 @@
             out.push(S.doc({ key: 'td-' + d[0], x: 50 + (i % 2) * 130, y: 110 + Math.floor(i / 2) * 170, w: 110, h: 120, icon: '📄', title: d[1], lines: 5, tone: 'neutral' }));
           });
           out.push(S.region({ key: 'r-train', x: 30, y: 90, w: 280, h: 370, title: 'training data (public)', tone: 'neutral' }));
-          out.push(llm({ x: 560, y: 260, w: 200, h: 110, text: 'LLM\nweights', size: 20, sub: 'frozen after training' }));
-          out.push(S.arrow({ key: 'a-train', from: 'r-train', to: 'llm', tone: 'purple', flow: true, width: 3, label: 'training (weeks, once)' }));
-          out.push(S.box({ key: 'lock', x: 810, y: 260, anchor: 'center', w: 150, h: 70, tone: 'muted', text: 'no new facts\nafter this point', size: 13.5 }));
+          out.push(llm({ x: 600, y: 260, w: 200, h: 110, text: 'LLM\nweights', size: 20, sub: 'frozen after training' }));
+          out.push(S.arrow({ key: 'a-train', from: 'r-train', to: 'llm', tone: 'purple', flow: true, width: 3, label: 'training', labelDy: -14 }));
+          out.push(S.box({ key: 'lock', x: 860, y: 260, anchor: 'center', w: 150, h: 70, tone: 'muted', text: 'no new facts\nafter this point', size: 13.5 }));
           out.push(S.arrow({ key: 'a-lock', from: 'llm', to: 'lock', tone: 'muted', dashed: true, head: false }));
           out.push(note('To change what the model "knows", you would have to change the weights — that is, train it again.'));
           return out;
@@ -415,7 +416,8 @@
             out.push(chunkBox(c, 310, 112 + r * 62, 480, { dim: r >= TOPK, glow: r < TOPK, tip: c.src }));
             out.push(S.token({ key: 'sc-' + c.id, x: 830, y: 137 + r * 62, anchor: 'left', text: c.score.toFixed(3), tone: r === 0 ? 'green' : (r === 1 ? 'orange' : 'muted'), size: 15, bold: r < 2, dim: r >= TOPK }));
           });
-          out.push(S.box({ key: 'kline', x: 300, y: 228, w: 500, h: 4, tone: 'orange', cls: 'fill', text: '', label: 'k = 2 cut-off', allowOverlap: true }));
+          out.push(S.arrow({ key: 'kline', points: [[300, 236], [905, 236]], head: false, dashed: true, width: 2.5, tone: 'orange' }));
+          out.push(S.text({ key: 'klbl', x: 912, y: 236, anchor: 'left', text: 'k = 2', size: 14, bold: true, tone: 'orange' }));
           out.push(note('Top-k = 2 → the vacation chunk and the sick-leave chunk go forward.', 512));
           return out;
         }
@@ -503,7 +505,7 @@
           return [
             title('Retrieve, augment, generate'),
             S.code({
-              key: 'code', x: 60, y: 76, w: 880, h: 420, title: 'rag_answer.py', lang: 'py', hl: [7, 11, 12, 13, 18],
+              key: 'code', x: 60, y: 76, w: 880, h: 420, title: 'rag_answer.py', lang: 'py', hl: [7, 10, 11, 12, 13, 16, 17, 18],
               code: 'import anthropic\n\nclient = anthropic.Anthropic()\nQUESTION = "How many vacation days do new employees get?"\n\n# R — retrieve the k most relevant chunks (built in lessons 3-4)\nchunks = search(QUESTION, k=2)   # [{"text": ..., "source": "handbook.pdf p.2"}, ...]\n\n# A — augment: paste them into the prompt, each tagged with its source\ncontext = "\\n".join(f"[{c[\'source\']}] {c[\'text\']}" for c in chunks)\nprompt = (f"Answer using ONLY the context. Cite the source.\\n"\n          f"If the answer is not there, say you don\'t know.\\n\\n"\n          f"Context:\\n{context}\\n\\nQuestion: {QUESTION}")\n\n# G — generate with an ordinary model call\nresponse = client.messages.create(\n    model="claude-opus-5-5", max_tokens=1024,\n    messages=[{"role": "user", "content": prompt}])\nprint(next(b.text for b in response.content if b.type == "text"))'
             })
           ];
@@ -675,10 +677,10 @@
           ];
           [1, 2, 3, 4, 5, 6, 7, 8].forEach(function (e) {
             var y = BASE - H * e / MAXLOG;
-            out.push(S.box({ key: 'grid' + e, x: 420, y: y, w: 520, h: 1, tone: 'muted', text: '', opacity: 0.35, allowOverlap: true }));
+            out.push(S.arrow({ key: 'grid' + e, points: [[420, y], [940, y]], head: false, tone: 'muted', width: 1, opacity: 0.45 }));
             out.push(S.text({ key: 'gl' + e, x: 412, y: y, anchor: 'right', text: e >= 6 ? (Math.pow(10, e - 6) + 'M') : (e >= 3 ? Math.pow(10, e - 3) + 'k' : String(Math.pow(10, e))), size: 11.5, tone: 'muted' }));
           });
-          out.push(S.box({ key: 'win', x: 420, y: BASE - hOf(WINDOW), w: 520, h: 3, tone: 'red', text: '', cls: 'fill', allowOverlap: true }));
+          out.push(S.arrow({ key: 'win', points: [[420, BASE - hOf(WINDOW)], [940, BASE - hOf(WINDOW)]], head: false, tone: 'red', width: 2.5, dashed: true }));
           out.push(S.text({ key: 'winl', x: 940, y: BASE - hOf(WINDOW) - 6, anchor: 'br', text: 'context window (1M)', size: 12.5, tone: 'red', bold: true }));
           out.push(S.box({ key: 'bar-lc', x: 540, y: BASE, anchor: 'bl', w: 110, h: hOf(lcTok), tone: fits ? 'orange' : 'red', cls: 'fill', text: '', allowOverlap: true }));
           out.push(S.box({ key: 'bar-rag', x: 740, y: BASE, anchor: 'bl', w: 110, h: hOf(RAG_TOK), tone: 'teal', cls: 'fill', text: '', allowOverlap: true }));
