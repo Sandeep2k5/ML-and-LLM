@@ -1430,7 +1430,7 @@
       title: 'What you now understand',
       isFinal: true,
       text: quiz.length
-        ? '<p>Four quick questions to check it really landed. Click an answer — you will get an explanation either way.</p>'
+        ? '<p>' + (['', 'One quick question', 'Two quick questions', 'Three quick questions', 'Four quick questions', 'Five quick questions', 'Six quick questions'][quiz.length] || (quiz.length + ' quick questions')) + ' to check it really landed. Click an answer — you will get an explanation either way.</p>'
         : '<p>That is the whole lesson. The stage lists what you can now explain to someone else.</p>',
       say: 'Recap. ' + summary.map(function (s) { return stripHtml(s); }).join('. '),
       scene: function (S) {
