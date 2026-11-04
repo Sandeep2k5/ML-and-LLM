@@ -453,7 +453,7 @@
             [
               S.vector({ key: 'aV', x: 580, y: 120, values: a, cell: 54, cellH: 40, tone: 'accent', label: 'a', showShape: '(2,)' }),
               S.vector({ key: 'bV', x: 780, y: 120, values: [1, 3, 5], cell: 54, cellH: 40, tone: 'pink', label: 'c', showShape: '(3,)', hl: { cols: [2], tone: 'red' } }),
-              S.text({ key: 'plus', x: 740, y: 140, anchor: 'center', text: '·', size: 30, bold: true, tone: 'muted' }),
+              S.text({ key: 'plus', x: 740, y: 160, anchor: 'center', text: '·', size: 30, bold: true, tone: 'muted' }),
               eqBox(S, 'dotBox', 240, 'ValueError: shapes (2,) and (3,) not aligned', 'red', { label: 'what numpy says', w: 420, size: 13.5 }),
               note(S, 330, 'The 5 has nothing to multiply with. Shapes must agree: (n,) · (n,).')
             ]);
