@@ -153,7 +153,7 @@
   }
 
   /* --- the two-layer graph for "going deeper" --- */
-  var DY = 300, DX = { lay1: 135, relu: 300, m3: 430, add2: 560, sig: 690, loss: 815, L: 925 };
+  var DY = 300, DX = { lay1: 135, relu: 300, m3: 430, add2: 560, sig: 690, loss: 810, L: 917 };
   function deep(o) {
     o = o || {};
     var bw = o.bw || 0, fc = o.focus || '';
@@ -165,7 +165,7 @@
       node('add2', DX.add2, DY, '+', 'neutral', { glow: fc === 'add2' }),
       node('sig', DX.sig, DY, 'σ', 'neutral'),
       node('lossn', DX.loss, DY, '−ln', 'neutral', { size: 15 }),
-      S.box({ key: 'L', x: DX.L, y: DY, anchor: 'center', w: 100, h: 56, text: 'L = ' + f(D.L), tone: 'green', mono: true, bold: true, size: 15 }),
+      S.box({ key: 'L', x: DX.L, y: DY, anchor: 'center', w: 112, h: 56, text: 'L = ' + f(D.L), tone: 'green', mono: true, bold: true, size: 14 }),
       S.box({ key: 'v', x: DX.m3, y: 150, anchor: 'center', w: 92, h: 40, text: 'v = ' + f(V, 1), tone: 'purple', mono: true, bold: true, size: 14, glow: fc === 'v' }),
       S.box({ key: 'c', x: DX.add2, y: 150, anchor: 'center', w: 92, h: 40, text: 'c = ' + f(Cb, 1), tone: 'purple', mono: true, bold: true, size: 14 }),
       S.arrow({ key: 'd1', from: 'lay1', to: 'relu', tone: 'muted', label: 'z₁' }),
@@ -185,7 +185,7 @@
     }
     if (bw >= 3) els.push(grad('gh', DX.m3 - 64, gy + 40, '∂L/∂h = ' + f(D.gh, 4), { glow: bw === 3, from: 'gz2' }));
     if (bw >= 4) els.push(grad('gz1', DX.relu - 70, gy + 80, '∂L/∂z₁ = ' + f(D.gz1, 4), { glow: bw === 4, from: 'gh' }));
-    if (bw >= 1) els.push(S.arrow({ key: 'back', points: [[DX.L + 50, 70], [80, 70]], tone: 'orange', width: 2.5, flow: true, allowOverlap: true }));
+    if (bw >= 1) els.push(S.arrow({ key: 'back', points: [[DX.L + 46, 70], [80, 70]], tone: 'orange', width: 2.5, flow: true, allowOverlap: true }));
     return els;
   }
 
@@ -594,7 +594,7 @@
           '<div class="note key">That is backpropagation in full: each layer receives ∂L/∂(its output), computes gradients for its own parameters, and passes ∂L/∂(its input) to the layer before. Repeat for 100 layers.</div>',
         scene: function () {
           return [title('Every parameter has its blame')].concat(deep({ bw: 4 }), [
-            S.vector({ key: 'allg', x: 500, y: 450, anchor: 'top', values: [D.gw1, D.gw2, D.gb, D.gv, D.gc], cell: 92, cellH: 40, digits: 4, tone: 'orange',
+            S.vector({ key: 'allg', x: 500, y: 480, anchor: 'top', values: [D.gw1, D.gw2, D.gb, D.gv, D.gc], cell: 92, cellH: 40, digits: 4, tone: 'orange',
               colLabels: ['∂L/∂w₁', '∂L/∂w₂', '∂L/∂b', '∂L/∂v', '∂L/∂c'], showShape: '5 parameters, 5 gradients' })
           ]);
         }
@@ -680,13 +680,13 @@
           '<li><b>Update</b>: θ ← θ − 0.5·∇L gives [0.7375, 0.225, 0.3375], and the next forward pass has loss 0.197.</li></ol>' +
           '<p>That is how a network learns. Everything else — transformers, attention, LLMs — is a bigger graph, run through the same four steps.</p>',
         scene: function () {
-          var lbl = ['1 · forward', '2 · loss', '3 · backward', '4 · update'], tx = ['p = ' + f(R.p), 'L = ' + f(R.L, 4), '∇L = [' + f(R.gw1, 2) + ', ' + f(R.gw2, 2) + ', ' + f(R.gb, 2) + ']', 'w₁ 0.7375\nw₂ 0.225\nb 0.3375'];
+          var lbl = ['1 · forward', '2 · loss', '3 · backward', '4 · update'], tx = ['p = ' + f(R.p), 'L = ' + f(R.L, 4), '∂L/∂w₁ ' + f(R.gw1) + '\n∂L/∂w₂ ' + f(R.gw2) + '\n∂L/∂b  ' + f(R.gb), 'w₁ 0.7375\nw₂ 0.225\nb 0.3375'];
           var tones = ['accent', 'green', 'orange', 'purple'], pos = [[150, 120], [600, 120], [600, 340], [150, 340]], els = [title('Forward → loss → backward → update → repeat')], i;
-          for (i = 0; i < 4; i++) els.push(S.box({ key: 'cy' + i, x: pos[i][0], y: pos[i][1], w: 250, h: 110, text: tx[i], label: lbl[i], tone: tones[i], mono: true, bold: true, size: 15 }));
+          for (i = 0; i < 4; i++) els.push(S.box({ key: 'cy' + i, x: pos[i][0], y: pos[i][1], w: 250, h: 110, text: tx[i], label: i < 2 ? lbl[i] : undefined, sub: i >= 2 ? lbl[i] : undefined, tone: tones[i], mono: true, bold: true, size: 15 }));
           els.push(S.arrow({ key: 'ca0', from: 'cy0', to: 'cy1', tone: 'muted', flow: true }));
           els.push(S.arrow({ key: 'ca1', from: 'cy1', to: 'cy2', tone: 'muted', flow: true }));
           els.push(S.arrow({ key: 'ca2', from: 'cy2', to: 'cy3', tone: 'muted', flow: true }));
-          els.push(S.arrow({ key: 'ca3', from: 'cy3', to: 'cy0', tone: 'muted', flow: true, label: 'next step: L = 0.197', labelDx: -80 }));
+          els.push(S.arrow({ key: 'ca3', from: 'cy3', to: 'cy0', tone: 'muted', flow: true, label: 'next step: L = 0.197', labelDx: -70 }));
           return els;
         }
       }
