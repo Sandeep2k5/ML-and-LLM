@@ -128,6 +128,16 @@
 
   /* ======================= drawing helpers ======================= */
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function wrapLines(text, w) {
+    return text.split('\n').map(function (line) {
+      var out = [], cur = '';
+      line.split(' ').forEach(function (word) {
+        if (cur && (cur + ' ' + word).length > w) { out.push(cur); cur = word; } else cur = cur ? cur + ' ' + word : word;
+      });
+      out.push(cur);
+      return out.join('\n');
+    }).join('\n');
+  }
   function show(s) { return s.replace(/\n/g, '↵'); }
   function title(t, tone) {
     return S.text({ key: 'ttl', x: 500, y: 22, anchor: 'top', text: t, size: 21, bold: true, tone: tone || 'neutral', cls: 'center' });
@@ -148,7 +158,7 @@
     function style(c) {
       if (!ranges) return '';
       if (cov[c] >= 2) return 'background:rgb(var(--t-orange-rgb) / 0.32);border-bottom:2px solid var(--t-orange)';
-      if (cov[c] === 1) return 'background:rgb(var(--t-teal-rgb) / ' + (idx[c] % 2 ? '0.34' : '0.12') + ')';
+      if (cov[c] === 1) return 'background:rgb(var(--t-teal-rgb) / ' + (idx[c] % 2 ? '0.40' : '0.17') + ')';
       return '';
     }
     var h = '', run = '', runSt = null;
@@ -231,7 +241,7 @@
             title('Inside handbook.pdf, page 2'),
             S.doc({ key: 'hb', x: 60, y: 120, w: 150, h: 180, icon: '📄', title: 'handbook.pdf', lines: 8, tone: 'teal', sub: 'what you see' }),
             S.code({
-              key: 'pdfops', x: 270, y: 80, w: 680, h: 300, title: 'page 2 content stream (simplified)', plain: true, hl: [3, 6],
+              key: 'pdfops', x: 270, y: 80, w: 680, h: 300, title: 'page 2 content stream (simplified)', plain: true, hl: [3, 4, 6],
               code: 'BT /F2 14 Tf 72 720 Td (2. Time Off) Tj ET\nBT /F2 12 Tf 72 694 Td (2.1 Vacation) Tj ET\nBT /F1 11 Tf 72 676 Td (New employees receive 20 days of paid) Tj ET\nBT /F1 11 Tf 268 676 Td ( vacation per year, accru-) Tj ET\nBT /F1 11 Tf 72 662 Td (ed monthly. Unused days carry over, up to) Tj ET\nBT /F1 9 Tf 72 40 Td (Confidential - internal use only) Tj ET\nBT /F1 9 Tf 520 40 Td (2) Tj ET'
             }),
             S.arrow({ key: 'a1', from: 'hb@right', to: 'pdfops@left', tone: 'muted', dashed: true }),
@@ -268,9 +278,9 @@
         scene: function () {
           return [
             title('Raw text → clean text'),
-            S.code({ key: 'raw', x: 30, y: 76, w: 440, h: 330, title: 'raw', plain: true, hl: [1, 4, 5, 12], code: RAW.replace(/ {5,}/g, '  '), dim: true }),
+            S.code({ key: 'raw', x: 30, y: 76, w: 410, h: 330, title: 'raw', plain: true, hl: [1, 4, 5, 12], code: RAW.replace(/ {5,}/g, '  '), dim: true }),
             S.arrow({ key: 'a-clean', from: 'raw@right', to: 'clean@left', tone: 'green', width: 2.5, label: 'clean' }),
-            S.code({ key: 'clean', x: 530, y: 76, w: 440, h: 330, title: 'clean (' + L + ' chars)', plain: true, hl: [4], code: T.replace(/(.{1,46})( |$)/g, function (m, a, b) { return a + (b ? '\n' : ''); }).replace(/\n\n+/g, '\n\n') }),
+            S.code({ key: 'clean', x: 540, y: 76, w: 430, h: 330, title: 'clean (' + L + ' chars)', plain: true, hl: [4, 5, 6], code: wrapLines(T, 44) }),
             note('The clean listing is wrapped for display only; each paragraph is really one line of text.', 430)
           ];
         }
@@ -435,10 +445,10 @@
         chapter: 'Fixed-size',
         title: 'Problem 1: cuts land mid-word',
         text: '<p>The cutter counts characters; it does not know what a word is. Of the ' + (F80.length - 1) + ' cuts, <b>' + MIDWORD.length + '</b> split a word in half: <code>' + MIDWORD.join('</code>, <code>') + '</code>.</p>' +
-          '<p>A half-word like <code>"yea"</code> or <code>"r,"</code> is noise to the embedding model, and a split word cannot be found by a keyword search either.</p>',
+          '<p>The red cards are the chunks that end in half a word (the next chunk starts with the other half). A half-word like <code>"yea"</code> or <code>"r,"</code> is noise to the embedding model, and a split word cannot be found by a keyword search either.</p>',
         scene: function () {
           var bad = [];
-          F80.forEach(function (r, i) { if (cutsWord(r)) { bad.push(i); if (i + 1 < F80.length) bad.push(i + 1); } });
+          F80.forEach(function (r, i) { if (cutsWord(r)) bad.push(i); });
           return [title('Fixed-size cuts ignore words', 'red'), textPanel(F80)].concat(cards(F80.map(sl), { bad: bad }));
         }
       },
@@ -504,7 +514,7 @@
           return [
             title('More overlap → more chunks'),
             S.bars({ key: 'ovb', x: 150, y: 110, w: 700, h: 280, values: vals, labels: ov.map(function (o) { return 'overlap ' + o; }), max: Math.max.apply(null, vals) + 1, tone: 'teal', hl: 2, digits: 0, label: 'number of chunks for ' + L + ' chars, chunk_size = 80' }),
-            note('At overlap 40 half of every chunk is a copy of its neighbour; at 60 the text is stored four times over.', 470)
+            note('At overlap 40 half of every chunk is a copy of its neighbour; at overlap 60 the ' + L + ' characters are stored as ' + fixedSplit(T, 80, 60).reduce(function (a, r) { return a + r[1] - r[0]; }, 0) + ' — about ' + (fixedSplit(T, 80, 60).reduce(function (a, r) { return a + r[1] - r[0]; }, 0) / L).toFixed(1) + ' times over.', 470)
           ];
         }
       },
@@ -571,13 +581,13 @@
         scene: function () {
           return [
             title('Recursive splitting: biggest boundary first'),
-            S.box({ key: 'sep0', x: 140, y: 150, anchor: 'center', w: 190, h: 72, tone: 'orange', mono: true, bold: true, size: 15, text: '"\\n\\n"\nparagraph' }),
-            S.box({ key: 'sep1', x: 380, y: 150, anchor: 'center', w: 190, h: 72, tone: 'neutral', mono: true, bold: true, size: 15, text: '"\\n"\nline' }),
-            S.box({ key: 'sep2', x: 620, y: 150, anchor: 'center', w: 190, h: 72, tone: 'neutral', mono: true, bold: true, size: 15, text: '". "\nsentence' }),
-            S.box({ key: 'sep3', x: 860, y: 150, anchor: 'center', w: 190, h: 72, tone: 'neutral', mono: true, bold: true, size: 15, text: '" "\nword' }),
-            S.arrow({ key: 'sa1', from: 'sep0', to: 'sep1', tone: 'muted', label: 'still too big?' }),
-            S.arrow({ key: 'sa2', from: 'sep1', to: 'sep2', tone: 'muted', label: 'still too big?' }),
-            S.arrow({ key: 'sa3', from: 'sep2', to: 'sep3', tone: 'muted', label: 'still too big?' }),
+            S.box({ key: 'sep0', x: 120, y: 150, anchor: 'center', w: 150, h: 72, tone: 'orange', mono: true, bold: true, size: 15, text: '"\\n\\n"\nparagraph' }),
+            S.box({ key: 'sep1', x: 373, y: 150, anchor: 'center', w: 150, h: 72, tone: 'neutral', mono: true, bold: true, size: 15, text: '"\\n"\nline' }),
+            S.box({ key: 'sep2', x: 627, y: 150, anchor: 'center', w: 150, h: 72, tone: 'neutral', mono: true, bold: true, size: 15, text: '". "\nsentence' }),
+            S.box({ key: 'sep3', x: 880, y: 150, anchor: 'center', w: 150, h: 72, tone: 'neutral', mono: true, bold: true, size: 15, text: '" "\nword' }),
+            S.arrow({ key: 'sa1', from: 'sep0', to: 'sep1', tone: 'muted', label: 'too big?' }),
+            S.arrow({ key: 'sa2', from: 'sep1', to: 'sep2', tone: 'muted', label: 'too big?' }),
+            S.arrow({ key: 'sa3', from: 'sep2', to: 'sep3', tone: 'muted', label: 'too big?' }),
             S.box({ key: 'merge', x: 500, y: 300, anchor: 'center', w: 560, h: 70, tone: 'teal', size: 14, text: 'then: pack neighbouring small pieces together\nwhile they still fit in chunk_size' }),
             note('Result: cuts fall between sections when possible, between sentences when necessary, and between words only as a last resort.', 420)
           ];
@@ -701,10 +711,17 @@
           SENTS.forEach(function (s, i) {
             out.push(S.box({ key: 'sn' + i, x: 40, y: 78 + i * 70, w: 430, h: 54, tone: 'teal', size: 12.5, text: s.t, label: undefined }));
           });
-          out.push(S.bars({ key: 'simb', x: 540, y: 110, w: 400, h: 300, values: NSIM, labels: NSIM.map(function (_, i) { return (i + 1) + '↔' + (i + 2); }), max: 1, tone: 'teal', hl: NSIM.map(function (s, i) { return s < THRESH ? i : -1; }).filter(function (i) { return i >= 0; })[0], digits: 3, label: 'cosine(sentence i, sentence i+1)' }));
+          out.push(S.bars({ key: 'simb', x: 540, y: 110, w: 400, h: 300, values: NSIM, labels: NSIM.map(function (_, i) { return (i + 1) + '↔' + (i + 2); }), max: 1, tone: 'teal', hl: NSIM.map(function (s, i) { return s < THRESH ? i : -1; }).filter(function (i) { return i >= 0; }), hlTone: 'red', digits: 3, label: 'cosine(sentence i, sentence i+1)' }));
           out.push(S.arrow({ key: 'thr', points: [[540, 110 + 300 * (1 - THRESH)], [940, 110 + 300 * (1 - THRESH)]], head: false, dashed: true, tone: 'red', width: 2 }));
-          out.push(S.text({ key: 'thrl', x: 940, y: 104 + 300 * (1 - THRESH), anchor: 'br', text: 'threshold ' + THRESH, size: 12.5, tone: 'red', bold: true }));
-          out.push(note('High bar = the two sentences talk about the same thing. A dip = the topic changed.', 520));
+          out.push(S.text({ key: 'thrl', x: 660, y: 104 + 300 * (1 - THRESH), anchor: 'bottom', text: 'threshold ' + THRESH, size: 12.5, tone: 'red', bold: true }));
+          NSIM.forEach(function (s, i) {
+            if (s < THRESH) {
+              var yy = 78 + (i + 1) * 70 - 8;
+              out.push(S.arrow({ key: 'cut' + i, points: [[40, yy], [470, yy]], head: false, dashed: true, tone: 'red', width: 2 }));
+              out.push(S.text({ key: 'cutl' + i, x: 478, y: yy, anchor: 'left', text: '✂', size: 15, tone: 'red', bold: true }));
+            }
+          });
+          out.push(note('High bar = the two sentences talk about the same thing. A dip (red) = the topic changed, so cut there.', 520));
           return out;
         }
       },
@@ -740,10 +757,10 @@
           return [
             title('Ready for embedding'),
             S.code({
-              key: 'recs', x: 60, y: 72, w: 600, h: 420, title: 'chunks.json (first record)', lang: 'json', hl: [3, 4],
+              key: 'recs', x: 60, y: 90, w: 600, h: 280, title: 'chunks.json (first record)', lang: 'json', hl: [3, 4],
               code: '{\n  "id": "handbook.pdf#p2#c1",\n  "text": "' + REC150[0].text.replace(/\n/g, '\\n').slice(0, 44) + '…",\n  "text_to_embed": "Acme Handbook › 2. Time Off › …",\n  "source": "handbook.pdf",\n  "page": 2,\n  "section": "2.1 Vacation",\n  "updated": "2026-03-01",\n  "access": "all-employees",\n  "chars": ' + REC150[0].text.length + '\n}'
             }),
-            S.box({ key: 'next', x: 840, y: 280, anchor: 'center', w: 220, h: 110, tone: 'purple', bold: true, size: 16, text: 'Embed\n(lesson 3)', sub: 'one vector per chunk' }),
+            S.box({ key: 'next', x: 840, y: 230, anchor: 'center', w: 220, h: 110, tone: 'purple', bold: true, size: 16, text: 'Embed\n(lesson 3)', sub: 'one vector per chunk' }),
             S.arrow({ key: 'na', from: 'recs@right', to: 'next@left', tone: 'purple', flow: true, width: 3 })
           ];
         }
