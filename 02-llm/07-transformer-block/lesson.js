@@ -378,7 +378,7 @@
       '<p>A real LayerNorm has one more step: multiply each dimension by a learned scale <b>γ</b> (gamma) and add a learned shift <b>β</b> (beta) — the <span class="term">gamma and beta</span> vectors, length 4 each. ' +
       'They let the model undo the normalisation where that helps. They start as γ = 1, β = 0, which is what we use, so LN₁(X) is just the normalised rows.</p>' +
       '<div class="note warn">LayerNorm normalises <b>each token (row)</b> over its features. It never mixes information between tokens — "the" is normalised using only the numbers of "the". (BatchNorm, common in image models, normalises each column across a batch instead.)</div>',
-    code: 'import numpy as np\n\ndef layer_norm(x, gamma, beta, eps=1e-5):\n    mu  = x.mean(axis=-1, keepdims=True)  # per row\n    var = x.var(axis=-1, keepdims=True)   # per row\n    return gamma * (x - mu) / np.sqrt(var + eps) + beta\n\nX = np.array([[0.2,0.2,0.0,0.4],[1.0,0.1,0.9,0.2],[0.1,0.8,0.2,0.6]])\nL1 = layer_norm(X, np.ones(4), np.zeros(4))   # (3, 4)',
+    code: 'import numpy as np\n\ndef layer_norm(x, gamma, beta, eps=1e-5):\n    mu  = x.mean(axis=-1, keepdims=True)\n    var = x.var(axis=-1, keepdims=True)\n    return gamma * (x - mu) / np.sqrt(var + eps) + beta\n\nX = np.array([[0.2, 0.2, 0.0, 0.4],\n              [1.0, 0.1, 0.9, 0.2],\n              [0.1, 0.8, 0.2, 0.6]])\nL1 = layer_norm(X, np.ones(4), np.zeros(4))',
     codeTitle: 'LayerNorm in numpy',
     scene: function () {
       return withMap('ln1', lay([MX_X, ext(MX_L1, { cellFrom: 'X' })], ['→'], 250, 940, 180, ['lnOp']).concat([
@@ -469,7 +469,7 @@
       '<div class="formula">O · W_O : (3, 2) · (2, 4) → (3, 4)</div>' +
       '<p>Our toy W_O simply copies each of the 2 numbers into two places at half size, so the "cat" row <code>[' + O[1].map(f2).join(', ') + ']</code> becomes <code>[' + AO[1].map(f2).join(', ') + ']</code>.</p>' +
       '<div class="note scale">With multi-head attention (lesson 06), h heads each produce (3, d_k). They are concatenated side by side into (3, h · d_k) — usually exactly d_model — and W_O (d_model × d_model) mixes the heads together. GPT-2 small: 12 heads × 64 = 768.</div>',
-    code: '# all shapes for our toy: (3, d)\nQ, K, V = L1 @ Wq, L1 @ Wk, L1 @ Wv   # (3,2)\nS = Q @ K.T / np.sqrt(2)              # (3,3)\nS[np.triu_indices(3, k=1)] = -np.inf  # mask\nP = np.exp(S)\nP /= P.sum(-1, keepdims=True)         # softmax\nO = P @ V                             # (3,2)\nattn_out = O @ Wo                     # (3,4)',
+    code: 'Q, K, V = L1 @ Wq, L1 @ Wk, L1 @ Wv\nS = Q @ K.T / np.sqrt(2)      # (3,3)\nS[np.triu_indices(3, k=1)] = -np.inf\nP = np.exp(S)\nP /= P.sum(-1, keepdims=True) # softmax\nO = P @ V                     # (3,2)\nattn_out = O @ Wo             # (3,4)',
     codeTitle: 'the attention sublayer',
     scene: function () {
       var r = lay([
@@ -499,7 +499,7 @@
     chapter: 'Residual connections',
     title: 'Add, don\'t replace: H = X + attention',
     text: '<p>Here is the first <span class="term">residual connection</span> (the orange skip line on the map). Instead of passing on only what attention produced, the block <b>adds</b> it to the original input:</p>' +
-      '<div class="formula">H = X + Attention(LN₁(X))   (3, 4) + (3, 4) → (3, 4)</div>' +
+      '<div class="formula">H = X + Attention(LN₁(X))<br>(3, 4) + (3, 4) → (3, 4)</div>' +
       '<p>Element by element: "cat", d0 is <code>' + f2(X[1][0]) + ' + ' + f2(AO[1][0]) + ' = ' + f2(H[1][0]) + '</code>. Twelve additions, that is all.</p>' +
       '<p>Notice that X skipped past LayerNorm entirely: the normalised copy was only used to <i>compute</i> attention. What gets updated is the original, un-normalised X.</p>',
     scene: function () {
@@ -522,9 +522,9 @@
       var b = { cell: 58, cellH: 38, digits: 2, labels: DIM };
       return withMap(['add1', 'res'], [
         title('x + Δx: the vector is updated, not replaced'),
-        S.vector(ext(b, { key: 'vx', x: 250, y: 150, values: X[1], tone: 'accent', label: '"cat" before (row of X)' })),
-        S.text({ key: 'vop1', x: 520, y: 197, anchor: 'center', text: '+', size: 26, bold: true, tone: 'muted' }),
-        S.vector(ext(b, { key: 'vd', x: 550, y: 150, values: AO[1], tone: 'orange', label: 'Δ from attention' })),
+        S.vector(ext(b, { key: 'vx', x: 236, y: 150, values: X[1], tone: 'accent', label: '"cat" before (row of X)' })),
+        S.text({ key: 'vop1', x: 523, y: 197, anchor: 'center', text: '+', size: 26, bold: true, tone: 'muted' }),
+        S.vector(ext(b, { key: 'vd', x: 556, y: 150, values: AO[1], tone: 'orange', label: 'Δ from attention' })),
         S.vector(ext(b, { key: 'vh', x: 400, y: 290, values: H[1], tone: 'accent', label: '"cat" after (row of H)', glow: true })),
         S.arrow({ key: 'vA1', from: 'vx@bottom', to: 'vh@top', tone: 'muted', gap: 8 }),
         S.arrow({ key: 'vA2', from: 'vd@bottom', to: 'vh@top', tone: 'orange', gap: 8 }),
@@ -729,7 +729,7 @@
     chapter: 'Feed-forward network',
     title: 'Second residual: Y = H + FFN',
     text: '<p>The FFN\'s output is added onto the stream, exactly like attention\'s was. This is the second skip line on the map:</p>' +
-      '<div class="formula">Y = H + FFN(LN₂(H))   (3, 4) + (3, 4) → (3, 4)</div>' +
+      '<div class="formula">Y = H + FFN(LN₂(H))<br>(3, 4) + (3, 4) → (3, 4)</div>' +
       '<p>For "cat", d0: <code>' + f2(H[1][0]) + ' + ' + f2(F[1][0]) + ' = ' + f2(Y[1][0]) + '</code>. ' +
       'Where the FFN wrote 0 (e.g. "cat", d3), the stream passes through unchanged.</p>',
     scene: function () {
@@ -842,13 +842,13 @@
       return withMap('out', [
         title('Last row → final LayerNorm → logits over the vocabulary'),
         S.matrix({ key: 'Yn', x: 240, y: 150, data: Y, cell: 50, cellH: 34, tone: 'green', label: 'Y (last block output)', showShape: true, rowLabels: TOK, digits: 2, hl: { rows: [2], tone: 'orange' }, focus: true }),
-        S.vector({ key: 'lastv', x: 560, y: 220, values: lastLn, cell: 50, cellH: 34, tone: 'orange', digits: 2, label: 'LN_final("sat")', showShape: '1 × 4' }),
-        S.box({ key: 'unemb', x: 900, y: 245, anchor: 'center', w: 150, h: 60, text: '· W_unembed\n(4 × 8)', tone: 'purple', size: 13.5 }),
-        S.box({ key: 'logits', x: 900, y: 380, anchor: 'center', w: 150, h: 54, text: '8 logits\n→ lesson 08', tone: 'green', size: 13.5 }),
-        S.arrow({ key: 'lA1', from: 'Yn@right', to: 'lastv@left', tone: 'orange', label: 'take row "sat"', labelDy: -14, gap: 10 }),
-        S.arrow({ key: 'lA2', from: 'lastv@right', to: 'unemb@left', tone: 'muted', gap: 8 }),
+        S.vector({ key: 'lastv', x: 590, y: 220, values: lastLn, cell: 50, cellH: 34, tone: 'orange', digits: 2, label: 'LN_final(row "sat")', showShape: '1 × 4' }),
+        S.box({ key: 'unemb', x: 704, y: 360, anchor: 'center', w: 170, h: 56, text: '· W_unembed\n(4 × 8)', tone: 'purple', size: 13.5 }),
+        S.box({ key: 'logits', x: 704, y: 455, anchor: 'center', w: 170, h: 50, text: '8 logits\n→ lesson 08', tone: 'green', size: 13.5 }),
+        S.arrow({ key: 'lA1', from: 'Yn@right', to: 'lastv@left', tone: 'orange', gap: 10 }),
+        S.arrow({ key: 'lA2', from: 'lastv@bottom', to: 'unemb@top', tone: 'muted', gap: 6 }),
         S.arrow({ key: 'lA3', from: 'unemb@bottom', to: 'logits@top', tone: 'muted', flow: true }),
-        note('During training every row predicts its own next token at once ("the"→"cat", "cat"→"sat", …). At generation time only the last row is needed.', 460, { w: 720 })
+        note('During training every row predicts its own next token at once ("the"→"cat", "cat"→"sat", …). At generation time only the last row is needed.', 515, { w: 720 })
       ]);
     }
   });
