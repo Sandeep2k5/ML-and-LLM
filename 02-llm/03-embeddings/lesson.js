@@ -32,7 +32,7 @@
   }
 
   /* random initial embeddings: seeded, std ~0.02 like GPT-2's init */
-  var seed = 7;
+  var seed = 2;
   function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
   function gauss() { var u = rnd() || 1e-9, v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
   var E0 = E.map(function (row) { return row.map(function () { return r2(gauss() * 0.02); }); });
@@ -442,7 +442,7 @@
         text: '<p><span class="term">cosine similarity</span> divides the dot product by both lengths. What is left is the cosine of the angle between the vectors: <b>1</b> = same direction, <b>0</b> = unrelated, <b>−1</b> = opposite.</p>' +
           '<div class="formula">cos(a, b) = a · b / (|a| · |b|)</div>' +
           '<p>Now <span class="c-orange">the ~ on</span> scores ' + f3(cos(E[1], E[4])) + ' — almost the same direction — while cat ~ sat drops to ' + f3(cos(E[2], E[3])) + '. cat ~ dog and cat ~ mat are both near 1.</p>',
-        code: 'import numpy as np\ndef cosine(a, b):\n    return a @ b / (np.linalg.norm(a) * np.linalg.norm(b))\n\ncosine(E[2], E[6])   # cat ~ dog -> ' + f3(cos(E[2], E[6])),
+        code: 'import numpy as np\ndef cosine(a, b):\n    na = np.linalg.norm(a)\n    nb = np.linalg.norm(b)\n    return a @ b / (na * nb)\n\n# cat ~ dog\ncosine(E[2], E[6])   # -> ' + f3(cos(E[2], E[6])),
         scene: function (S) {
           var pairs = [[2, 6], [2, 5], [1, 4], [3, 7], [2, 3]];
           var out = [title('cos(a, b) = a·b / (|a| |b|)')];
@@ -551,7 +551,7 @@
         title: 'Before training: random noise',
         text: '<p>Training starts with E filled with <b>small random numbers</b> — here drawn from a normal distribution with standard deviation 0.02, the same recipe GPT-2 uses.</p>' +
           '<p>On the map, all 8 tokens are a single blob at the origin. Nothing is similar to anything in a meaningful way yet; cat is as close to sat as to dog.</p>',
-        code: 'import torch\nE = torch.randn(8, 4) * 0.02   # random init, shape (8, 4)',
+        code: 'import torch\n# random init, shape (8, 4)\nE = torch.randn(8, 4) * 0.02',
         scene: function (S) {
           return [
             title('E at step 0: random, std 0.02'),
@@ -575,7 +575,7 @@
             S.box({ key: 'pred', x: 820, y: 190, w: 120, h: 70, text: 'predict "mat"', tone: 'green', bold: true, size: 15 }),
             S.arrow({ key: 'fw0', from: 'E@right', to: 'mdl@left', tone: 'muted', flow: true, gap: 8 }),
             S.arrow({ key: 'fw1', from: 'mdl@right', to: 'pred@left', tone: 'muted', flow: true, gap: 6 }),
-            S.arrow({ key: 'bw', points: ['pred@bottom', [880, 440], 'E@right'], tone: 'red', dashed: true, label: 'gradient of the loss', labelDy: 16, gap: 6 })
+            S.arrow({ key: 'bw', points: ['pred@bottom', [880, 310], 'E[4][3]@right'], tone: 'red', dashed: true, label: 'gradient of the loss', labelDy: 16, gap: 6 })
           ];
         }
       },
@@ -602,8 +602,9 @@
         scene: function (S) {
           return [
             title('Tied output: logits = h · Eᵀ'),
-            S.vector({ key: 'h', x: 40, y: 260, values: H, cell: 44, cellH: 34, tone: 'accent', label: 'h  (final hidden vector)', digits: 2, showShape: '(4,)' }),
-            S.arrow({ key: 'ha', from: 'h@right', to: 'E@left', tone: 'muted', label: 'dot with each row', gap: 8, labelDy: 22 }),
+            S.vector({ key: 'h', x: 40, y: 236, values: H, cell: 40, cellH: 34, tone: 'accent', label: 'h  (final hidden)', digits: 2, showShape: '(4,)' }),
+            S.text({ key: 'hcap', x: 134, y: 340, anchor: 'top', w: 190, cls: 'wrap center neutraltext', size: 13, text: 'logit[i] = h · E[i]\nfor every row i' }),
+            S.arrow({ key: 'ha', from: 'h@right', to: 'E@left', tone: 'muted', gap: 8 }),
             S.matrix(Espec(300, 110, { cell: 46, cellH: 30, digits: 1 })),
             S.arrow({ key: 'hb', from: 'E@right', to: 'lg@left', tone: 'green', gap: 8 }),
             S.bars({ key: 'lg', x: 670, y: 140, w: 310, h: 270, values: TIED, labels: V, max: 1.5, tone: 'green', hl: TIED.indexOf(Math.max.apply(null, TIED)), digits: 2, label: 'logits (8,)' })
