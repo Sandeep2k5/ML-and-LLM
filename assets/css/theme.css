@@ -371,6 +371,8 @@ kbd {
   font-size: 14px; line-height: 1.35; overflow: hidden;
 }
 .lv-box.plain { background: transparent; }
+.lv-el.al-left  { justify-content: flex-start; text-align: left; }
+.lv-el.al-right { justify-content: flex-end; text-align: right; }
 .lv-box.fill  { background: var(--c); color: var(--surface); border-color: var(--c); }
 :root[data-theme="dark"] .lv-box.fill { color: #11141a; }
 .lv-box.mono { font-family: var(--mono); }

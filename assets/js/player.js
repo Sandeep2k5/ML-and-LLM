@@ -328,7 +328,7 @@
           tone: ht || tone, size: p.cellSize || 13, ov: 0,
           z: p.z, from: p.cellFrom, dur: p.dur
         };
-        if (p.focus && hl.any && !ht) a.dim = true;
+        if (p.dim || (p.focus && hl.any && !ht)) a.dim = true;
         if (p.heat && num(data[r][c])) {
           a.cls = 'heat';
           a.style = { '--heat': ((data[r][c] - vmin) / (vmax - vmin) * 0.8 + 0.06).toFixed(3) };
@@ -432,7 +432,7 @@
       out.atoms.push({
         kind: 'box', base: 'lv-bar', key: p.key + '.bar[' + i + ']',
         x: bx, y: chartY + h, w: bw, h: Math.max(bh, 1.5), anchor: 'bl',
-        tone: t, ov: 0, z: p.z, dim: (p.focus && !hlSet[i] && p.hl != null) || undefined,
+        tone: t, ov: 0, z: p.z, dim: p.dim || (p.focus && !hlSet[i] && p.hl != null) || undefined,
         delay: p.stagger ? (p.delay || 0) + i * p.stagger : p.delay, dur: p.dur, enter: 'grow'
       });
       out.geom[p.key + '.bar[' + i + ']'] = { x: bx, y: chartY + h - bh, w: bw, h: bh, cx: bx + bw / 2, cy: chartY + h - bh / 2 };
@@ -758,6 +758,7 @@
     if (a.mono) c += ' mono';
     if (a.bold) c += ' bold';
     if (a.italic) c += ' italic';
+    if (a.align === 'left' || a.align === 'right') c += ' al-' + a.align;
     if (a.dim) c += ' dim';
     if (a.pulse) c += ' pulse';
     if (a.glow) c += ' glow';
