@@ -98,9 +98,9 @@
   function defScene(hl, on) {
     var S = LV.S;
     var notes = [
-      ['name', 'what the model writes to ask for it', 'yellow', 98],
-      ['description', 'when and why to use it — the model reads this', 'orange', 170],
-      ['input_schema', 'the arguments, as JSON Schema', 'purple', 300]
+      ['name', 'what the model writes to ask for it', 'yellow', 100],
+      ['description', 'when and why to use it — the model reads this', 'orange', 205],
+      ['input_schema', 'the arguments, as JSON Schema', 'purple', 320]
     ];
     var out = [S.code({ key: 'def', x: 40, y: 72, w: 560, h: 380, title: 'tool definition (JSON)', lang: 'json', hl: hl, code: TOOL_DEF, style: noLig })];
     notes.forEach(function (n, i) {
@@ -260,11 +260,12 @@
         scene: function (S) {
           return [
             title('Everything becomes one token sequence'),
-            S.box({ key: 'sq0', x: 40, y: 150, w: 430, h: 70, text: 'tool definitions (rendered as text)', tone: 'yellow', size: 15, bold: true, label: 'first' }),
+            S.box({ key: 'sq0', x: 40, y: 150, w: 430, h: 70, text: 'tool definitions (rendered as text)', tone: 'yellow', size: 15, bold: true }),
             S.box({ key: 'sq1', x: 490, y: 150, w: 170, h: 70, text: 'system prompt', tone: 'neutral', size: 15, bold: true }),
             S.box({ key: 'm0', x: 680, y: 150, w: 280, h: 70, text: 'user: ' + Q, tone: 'accent', size: 13.5 }),
             S.box({ key: 'llm', x: 390, y: 320, w: 220, h: 64, text: 'model', tone: 'purple', bold: true, size: 20 }),
-            S.arrow({ key: 'aSeq', points: ['sq1@bottom', [575, 270], [500, 270], 'llm@top'], tone: 'muted', flow: true }),
+            S.region({ key: 'seq', x: 28, y: 110, w: 944, h: 130, title: 'one sequence of tokens', tone: 'neutral' }),
+            S.arrow({ key: 'aSeq', from: 'seq@bottom', to: 'llm@top', tone: 'muted', flow: true }),
             note('The model reads left to right, all of it, on every call — the tool menu included.', 500, 440, 640)
           ];
         }
@@ -311,13 +312,14 @@
           '<p>This is the model\'s real contribution: turning loose human language into precise, schema-shaped arguments. If the user had said "this time tomorrow in the French capital", it would still produce <code>{"city": "Paris", "date": "tomorrow"}</code>.</p>',
         scene: function (S) {
           var words = ['Should', 'I', 'take', 'an', 'umbrella', 'in', 'Paris', 'tomorrow?'];
-          var xs = [40, 118, 156, 210, 254, 348, 386, 456];
+          var xs = [], cx = 40;
+          words.forEach(function (w) { xs.push(cx); cx += w.length * 8.2 + 30; });
           var out = [title('From words in the question to fields in the input'), askParts({ hl: [9], dimQ: true, dimM: true })];
           words.forEach(function (w, i) {
-            out.push(S.token({ key: 'w' + i, x: xs[i], y: 350, text: w, tone: (i === 6 || i === 7) ? 'accent' : 'muted', size: 13, dim: !(i === 6 || i === 7) }));
+            out.push(S.token({ key: 'w' + i, x: xs[i], y: 430, text: w, tone: (i === 6 || i === 7) ? 'accent' : 'muted', size: 13, dim: !(i === 6 || i === 7) }));
           });
-          out.push(S.token({ key: 'f0', x: 150, y: 470, anchor: 'top', text: '"city": "Paris"', tone: 'orange', size: 14 }));
-          out.push(S.token({ key: 'f1', x: 360, y: 470, anchor: 'top', text: '"date": "tomorrow"', tone: 'orange', size: 14 }));
+          out.push(S.token({ key: 'f0', x: xs[6] + 20, y: 520, anchor: 'top', text: '"city": "Paris"', tone: 'orange', size: 14 }));
+          out.push(S.token({ key: 'f1', x: xs[7] + 150, y: 520, anchor: 'top', text: '"date": "tomorrow"', tone: 'orange', size: 14 }));
           out.push(S.arrow({ key: 'af0', from: 'w6@bottom', to: 'f0@top', tone: 'accent' }));
           out.push(S.arrow({ key: 'af1', from: 'w7@bottom', to: 'f1@top', tone: 'accent' }));
           return out;
@@ -342,7 +344,10 @@
         title: 'Look the tool up by name',
         text: '<p>Your <span class="term">harness</span> loops over the response\'s blocks. For each <code>tool_use</code> block it takes <code>block.name</code> — <code>"get_weather"</code> — and looks it up in a plain dictionary of functions.</p>' +
           '<p>If the name is not there (models occasionally invent a tool), it does not crash: it sends back an error result, which the next steps cover.</p>',
-        scene: function (S) { return [title('Step 1 of running a tool: find the function'), runScene([1, 2, 5, 6, 7], 1)]; }
+        scene: function (S) {
+          return [title('Step 1 of running a tool: find the function'),
+            runScene([1, 2, 5, 6, 7], 1, S.box({ key: 'det', x: 640, y: 230, w: 330, h: 120, text: 'block.name = "get_weather"\n↓\nTOOLS_BY_NAME["get_weather"]\n= your get_weather function', mono: true, size: 12.5, tone: 'neutral', label: 'a plain dictionary lookup' }))];
+        }
       },
       {
         chapter: 'Your code runs it',
@@ -351,7 +356,10 @@
           '<p>Models follow schemas very reliably, but the input is still <b>model-generated text</b>. Treat it like data from a web form: check it before it goes anywhere near a database or a payment.</p>' +
           '<div class="note warn">For tools with side effects — <code>book_table</code>, sending email, deleting files — validation is not enough. Also check permissions, and often ask the user to confirm. Lesson 8 (Guardrails) returns to this.</div>',
         deeper: '<p>Some APIs can enforce the schema during generation (on the Anthropic API, set <code>"strict": true</code> on the tool definition), which guarantees the input parses and matches. Even then, "valid JSON" is not the same as "safe to run": a perfectly-formed <code>book_table</code> call for the wrong restaurant is still wrong.</p>',
-        scene: function (S) { return [title('Step 2: check the input'), runScene([9], 2)]; }
+        scene: function (S) {
+          return [title('Step 2: check the input'),
+            runScene([9], 2, S.box({ key: 'det', x: 640, y: 230, w: 330, h: 120, text: 'city = "Paris"      string ✓\ndate = "tomorrow"   in enum ✓\nrequired fields     present ✓', mono: true, size: 12.5, tone: 'red', label: 'checked against input_schema' }))];
+        }
       },
       {
         chapter: 'Your code runs it',
@@ -360,7 +368,7 @@
           '<p>It returns an ordinary Python dict: <span class="c-yellow">rain_prob 0.8, temp_c 14</span>. Your function can be anything — an HTTP call, a SQL query, a calculation — as long as it returns something you can turn into text.</p>',
         scene: function (S) {
           return [title('Step 3: run it — this is where the world is touched'),
-            runScene([10], 3, S.box({ key: 'det', x: 640, y: 230, w: 330, h: 120, text: 'get_weather(city="Paris",\n            date="tomorrow")\n\n→ ' + W_JSON.replace(/,/g, ', '), mono: true, size: 12, tone: 'yellow', label: 'what actually runs', align: 'left' }))];
+            runScene([10], 3, S.box({ key: 'det', x: 640, y: 230, w: 330, h: 120, text: 'get_weather(city="Paris",\n            date="tomorrow")\n↓\n{"rain_prob": 0.8, "temp_c": 14, ...}', mono: true, size: 12.5, tone: 'yellow', label: 'what actually runs' }))];
         }
       },
       {
@@ -402,7 +410,8 @@
           '<p>Three messages, each with a role. This list <b>is</b> the context window from last lesson, written as data.</p>',
         scene: function (S) {
           return [title('messages[] after one tool round'), stack(3, { stagger: true }),
-            S.box({ key: 'llm', x: 680, y: 150, w: 260, h: 70, text: 'model', tone: 'purple', bold: true, size: 20, dim: true })];
+            S.box({ key: 'llm', x: 680, y: 150, w: 260, h: 70, text: 'model', tone: 'purple', bold: true, size: 20, dim: true }),
+            note('Message 1 came from the person, message 2 from the model, message 3 from your code. All three will be sent on the next call.', 810, 270, 300, { key: 'note' })];
         }
       },
       {
@@ -486,7 +495,7 @@
             S.box({ key: 'pa', x: 60, y: 190, w: 420, h: 96, text: 'tool_use  id=toolu_01A\nget_weather\n{"city": "Paris", "date": "tomorrow"}', mono: true, size: 13, tone: 'orange', label: 'block 1' }),
             S.box({ key: 'pb', x: 520, y: 190, w: 420, h: 96, text: 'tool_use  id=toolu_01B\ncalculator\n{"expression": "' + F_EXPR + '"}', mono: true, size: 13, tone: 'orange', label: 'block 2' }),
             S.region({ key: 'one', x: 40, y: 350, w: 920, h: 150, title: 'one user message', tone: 'yellow' }),
-            S.box({ key: 'ra', x: 60, y: 392, w: 420, h: 86, text: 'tool_result  tool_use_id=toolu_01A\n' + W_JSON, mono: true, size: 12, tone: 'yellow' }),
+            S.box({ key: 'ra', x: 60, y: 392, w: 420, h: 86, text: 'tool_result  tool_use_id=toolu_01A\n' + W_JSON.replace(',"rain', ',\n"rain'), mono: true, size: 12, tone: 'yellow' }),
             S.box({ key: 'rb', x: 520, y: 392, w: 420, h: 86, text: 'tool_result  tool_use_id=toolu_01B\n"' + F_VAL + '"', mono: true, size: 12, tone: 'yellow' }),
             S.arrow({ key: 'ara', from: 'pa@bottom', to: 'ra@top', tone: 'yellow', flow: true }),
             S.arrow({ key: 'arb', from: 'pb@bottom', to: 'rb@top', tone: 'yellow', flow: true })
@@ -509,7 +518,6 @@
           var out = [title('A failed call becomes information, not a crash')];
           rows.forEach(function (r, i) {
             out.push(S.box({ key: 'er' + i, x: 150, y: 100 + i * 106, w: 700, h: 58, text: r[1], mono: true, size: 14, tone: r[2], label: r[0], delay: i * 150, glow: i === 1 }));
-            if (i > 0) out.push(S.arrow({ key: 'erA' + i, from: 'er' + (i - 1) + '@bottom', to: 'er' + i + '@top', tone: 'muted', gap: 20 }));
           });
           return out;
         }
@@ -531,8 +539,8 @@
                 ASK.map(function (x, i) { return '<button data-i="' + i + '" style="display:block;width:100%;text-align:left;margin:0 0 8px 0">' + x.q + '</button>'; }).join('')
             }),
             S.box({ key: 'tl', x: 40, y: 330, w: 390, h: 64, text: 'tools offered: get_weather, calculator\ntool_choice: "auto"', mono: true, size: 13, tone: 'yellow' }),
-            S.box({ key: 'llm', x: 520, y: 90, w: 200, h: 60, text: 'model', tone: 'purple', bold: true, size: 20 }),
-            S.box({ key: 'out', x: 480, y: 200, w: 480, h: 96, text: a.out, mono: true, size: 13, tone: a.kind === 'tool' ? 'orange' : 'green', label: a.kind === 'tool' ? 'response: a tool_use block' : 'response: plain text' }),
+            S.box({ key: 'llm', x: 620, y: 90, w: 200, h: 60, text: 'model', tone: 'purple', bold: true, size: 20 }),
+            S.box({ key: 'out', x: 480, y: 200, w: 480, h: 96, text: a.out, mono: true, size: 13, tone: a.kind === 'tool' ? 'orange' : 'green', }),
             S.token({ key: 'role', x: 720, y: 330, anchor: 'top', text: 'stop_reason: "' + a.stop + '"', tone: a.kind === 'tool' ? 'orange' : 'green', size: 14 }),
             S.arrow({ key: 'aMo', from: 'llm@bottom', to: 'out@top', tone: 'muted' }),
             note(a.why, 720, 400, 480, { key: 'why' })
@@ -570,7 +578,8 @@
             ['OpenAI', 'function.parameters', 'tool_calls', 'role "tool"'],
             ['MCP', 'inputSchema', 'tools/call', 'call result']
           ];
-          var out = [title('One pattern, three vocabularies')];
+          var out = [title('One pattern, three vocabularies'),
+            note('Learn the pattern once — definition, call, result, matched by id. The field names are just a lookup table.', 500, 470, 700)];
           var xs = [40, 230, 480, 720], ws = [170, 230, 220, 240];
           rows.forEach(function (r, i) {
             r.forEach(function (c, j) {
