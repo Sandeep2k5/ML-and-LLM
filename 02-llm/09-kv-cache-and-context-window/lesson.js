@@ -573,13 +573,14 @@
           var X0 = 60, PX = 820 / 8192, x = X0, out = [title('System + history + documents + answer ≤ window')];
           parts.forEach(function (p, i) {
             var w = p[1] * PX;
-            out.push(S.box({ key: 'bp' + i, x: x, y: 220, w: w, h: 80, tone: p[2], size: 13, text: p[0] + '\n' + p[1].toLocaleString('en-US'), allowOverlap: true }));
+            var last = i === parts.length - 1;
+            out.push(S.box({ key: 'bp' + i, x: x, y: 220, w: w, h: 80, tone: p[2], size: 13, text: last ? '' : p[0] + '\n' + p[1].toLocaleString('en-US'), sub: last ? p[0] + ' · ' + p[1].toLocaleString('en-US') : undefined, subTone: 'green', allowOverlap: true }));
             x += w;
           });
           var lim = X0 + 8192 * PX;
-          out.push(S.arrow({ key: 'lim', points: [[lim, 170], [lim, 340]], head: false, tone: 'red', width: 3, dashed: true }));
-          out.push(S.text({ key: 'limt', x: lim, y: 352, anchor: 'top', text: 'window = 8,192', size: 13.5, bold: true, tone: 'red' }));
-          out.push(S.text({ key: 'tot', x: 500, y: 140, anchor: 'top', text: 'total = 8,600 tokens', size: 16, mono: true, bold: true, tone: 'red' }));
+          out.push(S.arrow({ key: 'lim', points: [[lim, 196], [lim, 300]], head: false, tone: 'red', width: 3, dashed: true }));
+          out.push(S.text({ key: 'limt', x: lim, y: 192, anchor: 'bottom', text: 'window = 8,192', size: 13.5, bold: true, tone: 'red' }));
+          out.push(S.text({ key: 'tot', x: 500, y: 110, anchor: 'top', text: 'total = 8,600 tokens', size: 16, mono: true, bold: true, tone: 'red' }));
           out.push(note('Tokens past the red line do not fit. The API rejects the request, or something must be cut.', 440));
           return out;
         }
@@ -669,10 +670,12 @@
         scene: function () {
           return [
             title('Same prefix → same KV cache → skip its prefill'),
-            S.box({ key: 'r1p', x: 60, y: 140, w: 520, h: 56, text: 'system prompt + manual  (5,000 tokens)', tone: 'teal', bold: true, label: 'request 1' }),
-            S.box({ key: 'r1q', x: 590, y: 140, w: 220, h: 56, text: 'question A', tone: 'accent' }),
-            S.box({ key: 'r2p', x: 60, y: 290, w: 520, h: 56, text: 'same 5,000 tokens → read from cache', tone: 'teal', bold: true, label: 'request 2', glow: true }),
-            S.box({ key: 'r2q', x: 590, y: 290, w: 220, h: 56, text: 'question B', tone: 'orange', bold: true }),
+            S.text({ key: 'r1l', x: 40, y: 168, anchor: 'left', text: 'request 1', size: 14, bold: true, tone: 'muted' }),
+            S.text({ key: 'r2l', x: 40, y: 318, anchor: 'left', text: 'request 2', size: 14, bold: true, tone: 'muted' }),
+            S.box({ key: 'r1p', x: 160, y: 140, w: 440, h: 56, text: 'system prompt + manual  (5,000 tokens)', tone: 'teal', bold: true }),
+            S.box({ key: 'r1q', x: 610, y: 140, w: 200, h: 56, text: 'question A', tone: 'accent' }),
+            S.box({ key: 'r2p', x: 160, y: 290, w: 440, h: 56, text: 'same 5,000 tokens → read from cache', tone: 'teal', bold: true, glow: true }),
+            S.box({ key: 'r2q', x: 610, y: 290, w: 200, h: 56, text: 'question B', tone: 'orange', bold: true }),
             S.arrow({ key: 'a.pc', from: 'r1p@bottom', to: 'r2p@top', tone: 'teal', flow: true, label: 'KV cache kept on the server', labelDx: 120 }),
             S.text({ key: 'pc.n', x: 830, y: 318, anchor: 'left', text: 'only this\nis prefilled', size: 13.5, tone: 'orange', bold: true }),
             note('Prefix caching (vLLM, SGLang) and provider "prompt caching" features are this exact idea.', 430)
