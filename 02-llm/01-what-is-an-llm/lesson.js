@@ -49,7 +49,7 @@
   var BX = 180, BW = 640, BY = 300, BH = 180;
   function barCX(i) { var step = (BW - 7 * 8) / 8; return BX + i * (step + 8) + step / 2; }
   function bars(vals, hl, label, extra) {
-    var p = { key: 'probs', x: BX, y: BY, w: BW, h: BH, values: vals, max: 1, tone: 'green', digits: 3, label: label || 'P(next token)' };
+    var p = { key: 'probs', x: BX, y: BY, w: BW, h: BH, values: vals, max: 0.7, tone: 'green', digits: 3, label: label || 'P(next token)' };
     if (hl != null) p.hl = hl;
     if (extra) for (var k in extra) p[k] = extra[k];
     return S.bars(p);
@@ -559,7 +559,7 @@
         text: '<p>The alternative is to <b>sample</b>: pick at random, but in proportion to the probabilities. Lay the 8 probabilities end to end along a line from 0 to 1, draw a random number, and see which segment it lands in.</p>' +
           '<p>Mat’s segment covers ' + CUM[4].toFixed(4) + ' to ' + CUM[5].toFixed(4) + ', so a draw of <code>0.62</code> gives <b>' + VOCAB[drawToken(0.62)] + '</b>. A draw of <code>0.85</code> lands in dog’s segment (' + CUM[5].toFixed(4) + ' to ' + CUM[6].toFixed(4) + ') and gives <b>' + VOCAB[drawToken(0.85)] + '</b>. Mat wins ' + pct(P1[5]) + ' of the time, dog ' + pct(P1[6]) + '.</p>' +
           '<div class="note warn">This is the <b>only</b> random part of an LLM. The network itself is deterministic: the same prompt always gives the same bars. Different answers to the same question come from this sampling step.</div>',
-        code: 'rng = np.random.default_rng()\nnext_id = rng.choice(8, p=probs)   # mat 47.5%, dog 19.3%, ...',
+        code: 'rng = np.random.default_rng()\nnext_id = rng.choice(8, p=probs)  # 5 most often',
         scene: function () {
           var X0 = 50, W = 900, Y = 330, list = [title('Sampling: probabilities laid end to end')];
           var start = 0;
@@ -576,7 +576,7 @@
           list.push(S.token({ key: 'r2', x: X0 + 0.85 * W, y: 200, anchor: 'center', text: 'r = 0.85', size: 14, tone: 'orange' }));
           list.push(S.arrow({ key: 'r1a', points: ['r1@bottom', [X0 + 0.62 * W, Y - 2]], tone: 'green', gap: 2 }));
           list.push(S.arrow({ key: 'r2a', points: ['r2@bottom', [X0 + 0.85 * W, Y - 2]], tone: 'orange', gap: 2 }));
-          list.push(note('Small segments (<eos>, sat, ran) are thin but never zero width, so every token can be drawn now and then. Hover a segment to see its probability.', 450, 760));
+          list.push(note('Small segments like <eos> and ran are thin but never zero width, so every token can be drawn now and then. Hover a segment to see its probability.', 450, 760));
           return list;
         }
       },
@@ -595,7 +595,7 @@
             title('softmax(logits / T)'),
             S.vector({ key: 'lg', x: 500, y: 152, anchor: 'top', values: LOGITS, cell: 64, cellH: 30, gap: 6, tone: 'neutral', label: 'logits', showShape: '(8,)', digits: 1 }),
             S.arrow({ key: 'wa', from: 'lg@bottom', to: 'probs@top', tone: 'orange', label: '÷ T, then softmax', labelDx: 70 }),
-            bars(p, argmax(p), 'probabilities'),
+            bars(p, argmax(p), 'probabilities', { max: 1 }),
             vocabRow(argmax(p)),
             S.html({ key: 'ui', x: 30, y: 300, w: 140, h: 120,
               html: '<div style="font-size:13px;font-weight:600;margin-bottom:6px">T = <span id="tv">1.00</span></div>' +
@@ -646,7 +646,7 @@
             title('loss = −log P(correct token)'),
             S.token({ key: 'run', x: 500, y: 100, anchor: 'center', text: 'training text: "the cat sat on the mat"', size: 15, tone: 'accent' }),
             bars(P1, 5, 'P(next token | "the cat sat on the")', { x: 80, y: 170, h: 200, labels: VOCAB }),
-            S.token({ key: 'tgt', x: barCX(5) - 100, y: 120, anchor: 'center', text: 'true answer', size: 13, tone: 'green', allowOverlap: true }),
+            S.token({ key: 'tgt', x: barCX(5) - 100, y: 228, anchor: 'center', text: 'true answer', size: 13, tone: 'green', allowOverlap: true }),
             S.box({ key: 'loss', x: 870, y: 260, anchor: 'center', w: 170, h: 74, tone: 'red', mono: true, bold: true, size: 15,
               text: '−log(' + P1[5].toFixed(4) + ')\n= ' + LOSS.toFixed(4), label: 'loss' }),
             S.arrow({ key: 'la', from: 'probs.bar[5]@right', to: 'loss@left', tone: 'red', dashed: true }),
