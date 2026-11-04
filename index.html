@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ML &amp; LLM — A Visual Course</title>
+<meta name="description" content="Animated, step-by-step lessons on machine learning foundations, large language models, retrieval-augmented generation and agentic AI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/theme.css">
+</head>
+<body>
+
+<header class="hm-top">
+  <span class="hm-brand">ML &amp; LLM — A Visual Course</span>
+  <div class="hm-top-right">
+    <button class="lv-iconbtn" id="hm-theme" type="button"></button>
+  </div>
+</header>
+
+<main class="hm-wrap">
+
+  <section class="hm-hero">
+    <div class="hm-eyebrow">31 lessons · 4 parts</div>
+    <h1>Understand <span class="g">LLMs, RAG and agents</span> one step at a time.</h1>
+    <p>
+      Every lesson is an animation you drive. Press <b>Next</b> and the diagram moves to its next
+      stage while the panel explains what just changed and why — every cell of a matrix multiply,
+      every chunk of a document, every message of a tool call. No hand-waving, no skipped steps.
+    </p>
+    <div class="hm-cta">
+      <a class="hm-btn" id="hm-start" href="01-foundations/01-vectors-and-dot-product/index.html">Start from the beginning →</a>
+      <a class="hm-btn ghost" id="hm-resume" href="#" hidden>Resume where you left off</a>
+      <a class="hm-btn ghost" href="02-llm/05-self-attention/index.html">Jump to self-attention</a>
+    </div>
+  </section>
+
+  <section class="hm-how" aria-label="How to use this course">
+    <div class="hm-how-item">
+      <h4>▸ Next, or the arrow keys</h4>
+      <p>One idea per step. Left and right arrows work too, and the bar at the bottom jumps anywhere.</p>
+    </div>
+    <div class="hm-how-item">
+      <h4>▸ Play turns it into a video</h4>
+      <p>Autoplay advances on its own at a reading pace. Space bar toggles it; 0.5× and 2× change the speed.</p>
+    </div>
+    <div class="hm-how-item">
+      <h4>▸ Voice reads it aloud</h4>
+      <p>The speaker button narrates each step with your browser's own voice. Nothing is uploaded anywhere.</p>
+    </div>
+    <div class="hm-how-item">
+      <h4>▸ Hover the underlined words</h4>
+      <p>Any term with a dashed underline has a definition on hover or tap, so you never have to go and look it up.</p>
+    </div>
+  </section>
+
+  <div id="hm-sections"></div>
+
+  <footer class="hm-foot">
+    <span>Works completely offline — it is plain HTML, CSS and JavaScript with no build step.</span>
+    <span>Your progress is stored in this browser only.</span>
+    <button class="hm-reset" id="hm-reset" type="button">Reset progress</button>
+  </footer>
+
+</main>
+
+<script src="assets/js/course.js"></script>
+<script src="assets/js/player.js"></script>
+<script>
+(function () {
+  'use strict';
+  var esc = LV.esc;
+  LV.initTheme(document.getElementById('hm-theme'));
+
+  function read(id) {
+    try { return JSON.parse(localStorage.getItem('lv:p:' + id) || 'null'); }
+    catch (e) { return null; }
+  }
+
+  var html = '', n = 0, firstUnfinished = null, lastTouched = null, lastTime = -1;
+
+  COURSE.sections.forEach(function (sec, si) {
+    html += '<section class="hm-sec lv-t-' + sec.tone + '" id="' + esc(sec.dir) + '">' +
+      '<div class="hm-sec-head">' +
+      '<span class="hm-sec-num">' + (si + 1) + '</span>' +
+      '<h2>' + esc(sec.title) + '</h2>' +
+      '<span class="cnt">' + sec.lessons.length + ' lessons</span>' +
+      '</div>' +
+      '<p class="hm-sec-blurb">' + esc(sec.blurb) + '</p>' +
+      '<div class="hm-grid">';
+
+    sec.lessons.forEach(function (les, li) {
+      n++;
+      var id = sec.dir + '/' + les.dir;
+      var p = read(id);
+      var pct = p && p.total ? Math.round(p.max / p.total * 100) : 0;
+      var done = p && p.done;
+      if (!done && !firstUnfinished) firstUnfinished = id;
+      html += '<a class="hm-card" href="' + esc(id) + '/index.html" data-id="' + esc(id) + '">' +
+        '<div class="hm-card-top"><span class="hm-card-n">' + (li + 1) + '</span>' +
+        '<h3>' + esc(les.title) + '</h3></div>' +
+        '<p>' + esc(les.blurb) + '</p>' +
+        '<div class="hm-prog">' +
+        '<span class="hm-prog-bar"><i style="width:' + pct + '%"></i></span>' +
+        '<span class="hm-prog-txt' + (done ? ' done' : '') + '">' +
+        (done ? 'Done ✓' : (pct ? pct + '%' : 'Not started')) +
+        '</span></div></a>';
+    });
+    html += '</div></section>';
+  });
+
+  document.getElementById('hm-sections').innerHTML = html;
+
+  /* "resume" points at the first lesson that is not finished yet */
+  if (firstUnfinished && firstUnfinished !== COURSE.sections[0].dir + '/' + COURSE.sections[0].lessons[0].dir) {
+    var r = document.getElementById('hm-resume');
+    r.href = firstUnfinished + '/index.html';
+    r.hidden = false;
+    document.getElementById('hm-start').classList.add('ghost');
+    r.classList.remove('ghost');
+  }
+
+  document.getElementById('hm-reset').addEventListener('click', function () {
+    if (!window.confirm('Clear your progress through all ' + n + ' lessons on this browser?')) return;
+    try {
+      Object.keys(localStorage).forEach(function (k) {
+        if (k.indexOf('lv:p:') === 0) localStorage.removeItem(k);
+      });
+    } catch (e) {}
+    location.reload();
+  });
+})();
+</script>
+</body>
+</html>
