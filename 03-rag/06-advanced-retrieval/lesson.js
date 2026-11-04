@@ -19,6 +19,7 @@
   var BY = {};
   CH.concat([OLD]).forEach(function (c) { BY[c.id] = c; });
   var IDS = CH.map(function (c) { return c.id; });
+  var SHORT = { vac: 'vacation', sick: 'sick', hol: 'holiday', rem: 'remote', lap: 'laptop', exp: 'expense' };
 
   var Q = 'How many vacation days do new employees get?';
   var QE = [0.9, 0.4, 0.1];
@@ -36,7 +37,7 @@
   DENSE.old = cos(QE, OLD.e);
 
   /* ---- sparse: BM25 ---- */
-  var STOP = 'a an the of on per with and for do how many get to up may what is over need each'.split(' ');
+  var STOP = 'a an the of on per with and for do how many get to up may what is over need each their'.split(' ');
   function tok(s) {
     return s.toLowerCase().replace(/[^a-z0-9$ ]/g, ' ').split(/\s+/).filter(function (w) { return w && STOP.indexOf(w) < 0; });
   }
@@ -251,17 +252,22 @@
           '<div class="note">This is called <span class="term">sparse retrieval</span>: a chunk is represented by which words it contains — a vector with one slot per vocabulary word, almost all of them zero.</div>',
         scene: function (S) {
           var out = [title('Lowercase, split, drop stopwords'), query(72)];
-          var words = rawTok(Q), x = 120;
-          words.forEach(function (w, i) {
-            var stop = STOP.indexOf(w) >= 0;
-            out.push(S.token({ key: 'w' + i, x: 110 + i * 105, y: 180, text: w, tone: stop ? 'red' : 'orange', size: 15, dim: stop, from: 'q' }));
-          });
+          var words = rawTok(Q);
+          function row(list, size, y, keyp, toneOf, opts) {
+            var cw = size * 0.62, pad = 22, gap = 14;
+            var widths = list.map(function (w) { return w.length * cw + pad; });
+            var total = widths.reduce(function (a, b) { return a + b; }, 0) + gap * (list.length - 1);
+            var x = 500 - total / 2;
+            list.forEach(function (w, i) {
+              var t = toneOf(w);
+              out.push(S.token({ key: keyp + i, x: x + widths[i] / 2, y: y, anchor: 'top', text: w, tone: t.tone, size: size, dim: t.dim, glow: t.glow, from: opts && opts.from }));
+              x += widths[i] + gap;
+            });
+          }
+          row(words, 15, 180, 'w', function (w) { var st = STOP.indexOf(w) >= 0; return { tone: st ? 'red' : 'orange', dim: st }; }, { from: 'q' });
           out.push(S.text({ key: 'wl', x: 500, y: 236, anchor: 'top', text: 'red = stopwords (dropped)   ·   orange = query terms (kept)', size: 13, tone: 'muted' }));
           out.push(S.box({ key: 'vtxt', x: 500, y: 310, anchor: 'top', w: 760, h: 40, tone: 'teal', size: 14, text: '"' + BY.vac.text + '"', label: 'vacation chunk, as stored' }));
-          BY.vac.t.forEach(function (w, i) {
-            var hit = QT.indexOf(w) >= 0;
-            out.push(S.token({ key: 'vt' + i, x: 95 + i * 83, y: 400, anchor: 'top', text: w, tone: hit ? 'orange' : 'teal', size: 13, glow: hit }));
-          });
+          row(BY.vac.t, 14, 400, 'vt', function (w) { var hit = QT.indexOf(w) >= 0; return { tone: hit ? 'orange' : 'teal', glow: hit }; });
           out.push(note('After the same cleanup the chunk has ' + BY.vac.t.length + ' words. All four query terms appear in it (glowing).', 470));
           return out;
         }
@@ -308,7 +314,7 @@
           '<ul><li><b>Saturation (k₁ = ' + K1 + ').</b> A word appearing 10 times is not 10× better than once. The fraction flattens out as tf grows.</li>' +
           '<li><b>Length (b = ' + B + ').</b> Long chunks contain more words by accident, so they are penalised. Here avg_len = ' + AVG + ' words; the vacation chunk has ' + BY.vac.t.length + ', so it is slightly penalised.</li></ul>' +
           '<p>The four contributions for the vacation chunk are on the stage. They sum to <b>' + f3(BM.vac) + '</b>.</p>',
-        deeper: '<p>With tf = 1 and len = 10 the fraction is 2.2 / (1 + 1.2·(0.25 + 0.75·10/7)) = ' + (2.2 / (1 + 1.2 * (0.25 + 0.75 * 10 / 7))).toFixed(3) + '. Multiply by each IDF and add. For a 7-word chunk (exactly average) the fraction would be exactly 1.</p>',
+        deeper: '<p>With tf = 1 and len = 10 the fraction is 2.2 / (1 + 1.2·(0.25 + 0.75·10/7)) = ' + (2.2 / (1 + 1.2 * (0.25 + 0.75 * BY.vac.t.length / AVG))).toFixed(3) + '. Multiply by each IDF and add. For a 7-word chunk (exactly average) the fraction would be exactly 1.</p>',
         scene: function (S) {
           var parts = QT.map(function (w) { return termScore(BY.vac, w); });
           var out = [title('BM25 for the vacation chunk')];
@@ -372,9 +378,9 @@
         scene: function (S) {
           return [
             title('Raw scores live on different scales', 'neutral'),
-            S.bars({ key: 'dbar', x: 90, y: 120, w: 380, h: 260, values: IDS.map(function (id) { return DENSE[id]; }), labels: IDS.map(function (id) { return BY[id].name; }), max: 3.6, tone: 'teal', hl: [1, 4], digits: 2, label: 'cosine, drawn on the BM25 axis', barGap: 6, labelSize: 11 }),
-            S.bars({ key: 'bbar', x: 530, y: 120, w: 380, h: 260, values: IDS.map(function (id) { return BM[id]; }), labels: IDS.map(function (id) { return BY[id].name; }), max: 3.6, tone: 'teal', hl: [1, 4], digits: 2, label: 'BM25', barGap: 6, labelSize: 11 }),
-            note('Same y-axis on both charts. The cosine differences that matter (0.98 vs 0.45) are tiny next to BM25\'s range.', 470)
+            S.bars({ key: 'dbar', x: 90, y: 120, w: 380, h: 260, values: IDS.map(function (id) { return DENSE[id]; }), labels: IDS.map(function (id) { return SHORT[id]; }), max: 3.6, tone: 'teal', hl: [1, 4], digits: 2, label: 'cosine, drawn on the BM25 axis', barGap: 6, labelSize: 11 }),
+            S.bars({ key: 'bbar', x: 530, y: 120, w: 380, h: 260, values: IDS.map(function (id) { return BM[id]; }), labels: IDS.map(function (id) { return SHORT[id]; }), max: 3.6, tone: 'teal', hl: [1, 4], digits: 2, label: 'BM25', barGap: 6, labelSize: 11 }),
+            note('Same y-axis on both charts. The cosine difference that matters (sick ' + DENSE.sick.toFixed(2) + ' vs laptop ' + DENSE.lap.toFixed(2) + ') is tiny next to BM25\'s range.', 470)
           ];
         }
       },
@@ -465,7 +471,7 @@
                 '<div style="font-size:12px;color:var(--muted);margin-top:3px">0 = keywords only · 1 = meaning only</div>'
             }),
             S.box({ key: 'second', x: 90, y: 230, w: 300, h: 60, tone: 'orange', size: 15, bold: true, text: '2nd place: ' + BY[IDS[second]].name, label: 'right now' }),
-            S.bars({ key: 'hbar', x: 450, y: 110, w: 470, h: 300, values: h, labels: IDS.map(function (id) { return BY[id].name; }), max: 1, tone: 'teal', hl: [0, second], digits: 2, label: 'normalised hybrid score', labelSize: 11.5 }),
+            S.bars({ key: 'hbar', x: 450, y: 110, w: 470, h: 300, values: h, labels: IDS.map(function (id) { return BY[id].name; }), max: 1, tone: 'teal', hl: second, digits: 2, label: 'normalised hybrid score', labelSize: 11.5 }),
             note('Production systems usually pick α ≈ 0.5–0.7 by measuring on an evaluation set — the subject of the next lesson.', 480)
           ];
         },
@@ -586,6 +592,7 @@
             out.push(S.arrow({ key: 'cea' + id, from: 'f.' + id, to: 'ce.' + id, tone: 'purple', gap: 6 }));
           });
           out.push(S.box({ key: 'enc1', x: 640, y: 210, w: 260, h: 80, tone: 'purple', bold: true, size: 15, text: 'cross-encoder\n5 pairs scored' }));
+          out.push(S.arrow({ key: 'cea.q', from: 'q', to: 'enc1@top', tone: 'accent', dashed: true, label: 'paired with each chunk', labelDx: 80 }));
           out.push(S.text({ key: 'cut', x: 150, y: 146 + 5 * 46 + 6, text: '— cut — expenses (6th) never reaches the re-ranker', size: 13, tone: 'muted' }));
           return out;
         }
@@ -597,7 +604,7 @@
           '<p>The top 3 go to the prompt. On real data re-ranking is often the single biggest quality jump, routinely pulling the right chunk from 15th to 1st.</p>' +
           '<p>The score is also <b>meaningful on its own</b>: you can drop anything under, say, 0.2. A chunk at 0.05 is not worth showing the LLM, even if it is in the top 3.</p>',
         scene: function (S) {
-          var out = [title('Sorted by re-ranker score'), query(64), header('hf', 150, 136, 're-ranked', 'green')];
+          var out = [title('Sorted by re-ranker score'), query(64)];
           out = out.concat(column('f.', R_ORDER, 150, 146, {
             score: function (id) { return CE[id].toFixed(2); },
             tone: function (id, i) { return i < 3 ? (id === 'vac' ? 'green' : 'teal') : 'muted'; },
@@ -734,7 +741,7 @@
         scene: function (S) {
           return [title('Dense search over 7 chunks, including handbook-2022.pdf', 'neutral'), query(64), header('hd', 150, 136, 'dense top 4', 'teal')]
             .concat(column('m.', D7.slice(0, 4), 150, 146, { score: function (id) { return f3(DENSE[id]); }, tone: function (id) { return id === 'old' ? 'red' : id === 'vac' ? 'green' : 'teal'; }, glow: function (id) { return id === 'old'; } }), [
-              S.doc({ key: 'oldf', x: 640, y: 150, w: 240, h: 150, icon: '📄', title: 'handbook-2022.pdf', lines: ['New employees receive', '15 days of paid', 'vacation per year.'], tone: 'red', sub: 'superseded, but still indexed' }),
+              S.doc({ key: 'oldf', x: 640, y: 150, w: 240, h: 110, icon: '📄', title: 'handbook-2022.pdf', lines: ['New employees receive', '15 days of paid', 'vacation per year.'], tone: 'red', sub: 'superseded, but still indexed' }),
               S.arrow({ key: 'olda', from: 'oldf@left', to: 'm.old@right', tone: 'red' }),
               note('The stale chunk wins by ' + f4(DENSE.old - DENSE.vac) + '. Tiny margin, wrong answer.', 400)
             ]);
@@ -753,7 +760,7 @@
           var out = [title('Each chunk carries structured fields')];
           show.forEach(function (id, i) {
             var m = META[id];
-            out.push(S.doc({ key: 'md.' + id, x: 90 + i * 290, y: 130, w: 240, h: 200, icon: '🧩', title: BY[id].name, tone: id === 'old' ? 'red' : 'teal',
+            out.push(S.doc({ key: 'md.' + id, x: 90 + i * 290, y: 130, w: 240, h: 170, lineSize: 12, icon: '🧩', title: BY[id].name, tone: id === 'old' ? 'red' : 'teal',
               lines: ['source: ' + BY[id].src, 'year:   ' + m.year, 'status: ' + m.status, 'dept:   all', '', 'vector: [' + BY[id].e.join(', ') + ']'] }));
           });
           out.push(note('The text and vector say what a chunk is about. The metadata says whether it should be allowed in the answer at all.', 420));
@@ -830,13 +837,13 @@
         chapter: 'All together',
         title: 'The same pipeline in code',
         text: '<p>This is the whole lesson in about 20 lines of Python. Each block maps to one chapter:</p>' +
-          '<ul><li>lines 4–5: query rewriting</li><li>lines 7–10: dense and BM25 search, both with the metadata filter</li><li>lines 12–16: reciprocal rank fusion, k = 60</li><li>lines 18–20: cross-encoder re-ranking and the threshold</li></ul>' +
+          '<ul><li>line 5: query rewriting (the highlighted line)</li><li>lines 6–8: the metadata filter, passed <i>into</i> both the dense and the BM25 search (pre-filtering)</li><li>lines 11–15: reciprocal rank fusion, k = 60</li><li>lines 17–20: cross-encoder re-ranking and the 0.2 threshold</li></ul>' +
           '<div class="note scale">Frameworks wrap all of this — LangChain\'s <code>EnsembleRetriever</code> + <code>ContextualCompressionRetriever</code>, LlamaIndex\'s <code>QueryFusionRetriever</code> + rerank postprocessors — but underneath it is exactly these steps.</div>',
         scene: function (S) {
           return [
             title('advanced_retrieve()'),
             S.code({
-              key: 'code', x: 500, y: 70, anchor: 'top', w: 760, title: 'rag/retrieve.py', lang: 'py', hl: [4, 5],
+              key: 'code', x: 500, y: 70, anchor: 'top', w: 760, title: 'rag/retrieve.py', lang: 'py', hl: [5],
               code: 'from sentence_transformers import CrossEncoder\nreranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")\n\ndef advanced_retrieve(history, message, user, k=5):\n    query = llm(REWRITE.format(history=history, message=message))\n    flt = {"status": "current", "allowed": user.groups}\n    dense = vector_db.search(embed(query), top_k=50, filter=flt)\n    sparse = bm25_index.search(query, top_k=50, filter=flt)\n    # each is a list of chunk ids, best first\n\n    scores = {}\n    for results in (dense, sparse):\n        for rank, cid in enumerate(results, start=1):\n            scores[cid] = scores.get(cid, 0) + 1 / (60 + rank)\n    shortlist = sorted(scores, key=scores.get, reverse=True)[:50]\n\n    pairs = [(query, chunks[cid].text) for cid in shortlist]\n    rr = reranker.predict(pairs)\n    ranked = sorted(zip(shortlist, rr), key=lambda t: -t[1])\n    return [cid for cid, s in ranked[:k] if s > 0.2]'
             })
           ];
