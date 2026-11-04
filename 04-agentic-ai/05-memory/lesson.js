@@ -157,7 +157,7 @@
         text: '<p>What changed: call 2 now <b>starts with a copy of call 1</b>. The earlier user message and reply flew across and sit at the top of the second request, followed by the new question.</p>' +
           '<p>The model reads "I\'m vegetarian" as part of this request, so it now suggests a <span class="c-green">vegetarian restaurant</span>. Every chat app works this way: your app keeps the list of messages and sends the <b>whole list</b> on every call.</p>' +
           '<div class="note warn">The model did not "remember" anything. Your code did, by re-sending the messages. Weights never change during a conversation — they only change in training (lesson 02-llm on training).</div>',
-        code: 'messages = []                         # your code owns the memory\n\ndef chat(user_text):\n    messages.append({"role": "user", "content": user_text})\n    reply = client.messages.create(model=MODEL, max_tokens=500,\n                                   messages=messages)   # ALL of it, every time\n    messages.append({"role": "assistant", "content": reply.content})\n    return reply',
+        code: 'messages = []   # YOUR code owns the memory\n\ndef chat(user_text):\n    messages.append(\n        {"role": "user", "content": user_text})\n    reply = client.messages.create(\n        model=MODEL, max_tokens=500,\n        messages=messages)  # ALL, every call\n    messages.append(\n        {"role": "assistant",\n         "content": reply.content})\n    return reply',
         codeTitle: 'chat history = a list you re-send',
         scene: function (S) {
           return [
@@ -249,7 +249,7 @@
         text: '<p>The simplest fix is a <span class="term">sliding window</span>: keep the system prompt, keep the most recent turns, and <b>drop the oldest</b> until it fits.</p>' +
           '<p>Dropping T1 (' + TURNS[0].tok + ' tokens) gives ' + f(OVER) + ' − ' + TURNS[0].tok + ' = <b>' + f(DROP1) + '</b>, which fits. But look at what T1 was: the turn where the user said they are <span class="c-red">vegetarian</span>. That fact is now gone, and the agent may happily book a steakhouse again.</p>' +
           '<div class="note warn">Oldest is not the same as least important. The first few turns often hold the most important instructions and preferences, which is exactly what a sliding window throws away first.</div>',
-        code: 'def sliding_window(messages, limit):\n    system, turns = messages[0], messages[1:]\n    while count_tokens([system] + turns) > limit:\n        turns.pop(0)                 # drop the oldest turn\n    return [system] + turns',
+        code: 'def sliding_window(messages, limit):\n    system, turns = messages[0], messages[1:]\n    while count_tokens([system] + turns) > limit:\n        turns.pop(0)          # drop the oldest\n    return [system] + turns',
         codeTitle: 'truncation',
         scene: function (S) {
           var segs = [SYSSEG].concat(TURNS.slice(1).map(function (t) { return seg(t, { tone: 'accent' }); }), [seg(T5, { tone: 'orange', glow: true })]);
@@ -269,7 +269,7 @@
           '<p>New total: ' + SYS.tok + ' + ' + SUM3 + ' + ' + TURNS[3].tok + ' + ' + T5.tok + ' = <b>' + AFTERSUM + '</b>. Room to spare, and "vegetarian" survives.</p>' +
           '<div class="note scale">Real agents call this <span class="term">compaction</span>. Coding agents such as Claude Code summarise automatically when the window is nearly full (windows are around 200,000 tokens); some APIs can also clear old tool results, which are usually the bulk.</div>',
         deeper: '<p>Summaries are lossy. The exact restaurant prices from T3 are gone — if the user later asks "how much was Café Vert?" the agent would have to search again. A common pattern keeps the last few turns verbatim (they are most likely to be referred to), summarises everything older, and keeps a running summary that is itself re-summarised over time.</p>',
-        code: 'def compact(messages, keep_last=2):\n    system, turns = messages[0], messages[1:]\n    old, recent = turns[:-keep_last], turns[-keep_last:]\n    summary = client.messages.create(model=MODEL, max_tokens=300, messages=[\n        {"role": "user", "content":\n         "Summarise this conversation. Keep every user preference, "\n         "decision and open task:\\n\\n" + render(old)}]).content[0].text\n    return [system, {"role": "user", "content": "Summary so far: " + summary}] + recent',
+        code: 'def compact(messages, keep_last=2):\n    system, turns = messages[0], messages[1:]\n    old = turns[:-keep_last]\n    recent = turns[-keep_last:]\n    summary = client.messages.create(\n        model=MODEL, max_tokens=300,\n        messages=[{"role": "user", "content":\n            "Summarise. Keep every preference, "\n            "decision and open task:\\n"\n            + render(old)}],\n    ).content[0].text\n    note = {"role": "user", "content":\n            "Summary so far: " + summary}\n    return [system, note] + recent',
         codeTitle: 'compaction',
         scene: function (S) {
           var segs = [SYSSEG, { key: 'seg-sum', name: 'summary of T1–T3', tok: SUM3, tone: 'green', glow: true, from: 'seg-T2' }, seg(TURNS[3], { tone: 'accent' }), seg(T5, { tone: 'orange' })];
@@ -372,7 +372,7 @@
           '<p>Out come short, self-contained statements: <span class="c-teal">m1 "User is vegetarian"</span> and <span class="c-teal">m2 "Usually dines with partner (2 people)"</span>. Things like "80% rain tomorrow" are <b>not</b> kept — they will be stale by Wednesday.</p>' +
           '<p>Three more memories, m3–m5, are already in the store from earlier sessions in the spring.</p>' +
           '<div class="note">Each memory is written as a standalone sentence so it still makes sense when it is pulled out on its own months later. "He likes it" is useless; "User likes window seats on trains" is not.</div>',
-        code: 'EXTRACT = """List durable facts about the user from this conversation\n(preferences, people, constraints). One short sentence each.\nSkip anything that will be out of date within a week. Return JSON."""\n\nfacts = json.loads(client.messages.create(\n    model=MODEL, max_tokens=300,\n    messages=[{"role": "user", "content": EXTRACT + "\\n\\n" + transcript}]\n).content[0].text)\n# → ["User is vegetarian", "Usually dines with partner (2 people)"]',
+        code: 'EXTRACT = """List durable facts about the user\n(preferences, people, constraints), one short\nsentence each. Skip anything that will be out\nof date within a week. Return a JSON list."""\n\nresp = client.messages.create(\n    model=MODEL, max_tokens=300,\n    messages=[{"role": "user",\n        "content": EXTRACT + transcript}])\nfacts = json.loads(resp.content[0].text)\n# ["User is vegetarian",\n#  "Usually dines with partner (2 people)"]',
         codeTitle: 'memory extraction',
         scene: function (S) {
           return [
@@ -415,7 +415,7 @@
         text: '<p>The memories go into a <span class="term">vector database</span>: each record holds the <b>text</b>, its <b>embedding</b>, and <b>metadata</b> — who it belongs to, when it was saved, which session it came from.</p>' +
           '<p>The metadata matters more than it looks. The <code>user_id</code> makes sure one user\'s memories never leak into another user\'s prompt, and <code>created_at</code> lets the agent prefer newer facts and expire old ones.</p>' +
           '<p>This store lives outside the model and outside any session. It will still be there on Wednesday — and next year.</p>',
-        code: 'import chromadb\n\ndb = chromadb.PersistentClient(path="memory_db")\nmemories = db.get_or_create_collection("memories")\n\nmemories.add(\n    ids=["m1", "m2"],\n    documents=facts,                       # the text\n    embeddings=embed(facts),               # the vectors\n    metadatas=[{"user_id": "u_42", "created_at": "2026-11-02",\n                "source": "session_017"}] * 2)',
+        code: 'import chromadb\n\ndb = chromadb.PersistentClient(path="memory_db")\nmemories = db.get_or_create_collection("memories")\n\nmemories.add(\n    ids=["m1", "m2"],\n    documents=facts,          # the text\n    embeddings=embed(facts),  # the vectors\n    metadatas=[{"user_id": "u_42",\n                "created_at": "2026-11-02",\n                "source": "session_017"}] * 2)',
         codeTitle: 'write path, part 3: store',
         scene: function (S) {
           return [
@@ -458,7 +458,7 @@
           '<p>Worked for <span class="c-orange">m1</span>: <code>q · m1 = 0.7×0.9 + 0.7×0.2 + 0.1×0.1 = ' + DOTS[0] + '</code>. <code>|q| = ' + r3(norm(Q)) + '</code>, <code>|m1| = ' + r3(norm(MEM[0].v)) + '</code>, so cos = ' + DOTS[0] + ' / (' + r3(norm(Q)) + ' × ' + r3(norm(MEM[0].v)) + ') = <b>' + COS[0] + '</b>.</p>' +
           '<p>All five: ' + MEM.map(function (m, i) { return m.id + ' ' + COS[i]; }).join(', ') + '. The cat and the night shifts score low; dining with a partner and being vegetarian score high.</p>' +
           '<p>This is the dot product and vector length from the foundations section, nothing more.</p>',
-        code: 'import numpy as np\nM = np.array([[0.9,0.2,0.1],[0.4,0.8,0.2],[0.0,0.2,0.9],\n              [0.1,0.3,0.9],[0.1,0.5,0.6]])    # (5, 3)\nq = np.array([0.7, 0.7, 0.1])                    # (3,)\nscores = M @ q / (np.linalg.norm(M, axis=1) * np.linalg.norm(q))   # (5,)\n# → ' + JSON.stringify(COS),
+        code: 'import numpy as np\nM = np.array([[0.9, 0.2, 0.1],\n              [0.4, 0.8, 0.2],\n              [0.0, 0.2, 0.9],\n              [0.1, 0.3, 0.9],\n              [0.1, 0.5, 0.6]])     # (5, 3)\nq = np.array([0.7, 0.7, 0.1])       # (3,)\n\nnorms = np.linalg.norm(M, axis=1)   # (5,)\nscores = M @ q / (norms * np.linalg.norm(q))\n# (5, 3) @ (3,) -> (5,)',
         codeTitle: '(5, 3) · (3,) → (5,)',
         scene: function (S) {
           return [
@@ -492,7 +492,7 @@
         text: '<p>The two retrieved memories are pasted into Wednesday\'s context window, in a clearly labelled block between the system prompt and the user\'s message.</p>' +
           '<p>The window grows from 220 to about 250 tokens. Compare that with re-sending Monday\'s full ' + f(FULL) + '-token transcript: memory gives the agent the two facts it needs at a fraction of the size.</p>' +
           '<p>From the model\'s point of view nothing special is happening. It just sees more text in the prompt, exactly as in step 2.</p>',
-        code: 'hits = memories.query(query_embeddings=[embed(user_text)], n_results=2,\n                      where={"user_id": "u_42"})\nmemory_block = "\\n".join("- " + t for t in hits["documents"][0])\n\nsystem = SYSTEM_PROMPT + "\\n\\n<memories>\\n" + memory_block + "\\n</memories>"\nreply = client.messages.create(model=MODEL, max_tokens=1000, system=system,\n                               tools=TOOLS, messages=[{"role": "user", "content": user_text}])',
+        code: 'hits = memories.query(\n    query_embeddings=[embed(user_text)],\n    n_results=2,\n    where={"user_id": "u_42"})\nblock = "\\n".join("- " + t\n                  for t in hits["documents"][0])\n\nsystem = (SYSTEM_PROMPT\n          + "\\n\\n<memories>\\n" + block\n          + "\\n</memories>")\nreply = client.messages.create(\n    model=MODEL, max_tokens=1000,\n    system=system, tools=TOOLS,\n    messages=[{"role": "user",\n               "content": user_text}])',
         codeTitle: 'read path, part 4: inject',
         scene: function (S) {
           return [
@@ -545,12 +545,35 @@
       },
       {
         chapter: 'Managing memory',
+        title: 'Memory and RAG: same engine, different fuel',
+        text: '<p>If the read path looked familiar, it should: embed, search a vector DB, take the top-k, paste into the prompt — that is <b>RAG</b> from the previous section, step for step.</p>' +
+          '<p>The difference is where the stored text comes from and who it is about:</p>' +
+          '<ul><li><span class="c-teal">RAG</span> retrieves from documents someone else wrote (the Acme handbook). The store is the same for every user and rarely changes.</li>' +
+          '<li><span class="c-teal">Memory</span> retrieves from facts the <b>agent itself wrote</b> about <b>this user</b>. The store is per user and changes every session — so it also needs update and delete, which a handbook index almost never does.</li></ul>' +
+          '<div class="note">Many agents use both at once: a handbook index answers "how many vacation days do new employees get?", and the user\'s memories add "this user started in March".</div>',
+        scene: function (S) {
+          return [
+            title('RAG vs memory'),
+            S.region({ key: 'ragr', x: 50, y: 100, w: 420, h: 330, title: 'RAG', tone: 'teal' }),
+            S.region({ key: 'memr', x: 530, y: 100, w: 420, h: 330, title: 'long-term memory', tone: 'teal' }),
+            S.doc({ key: 'hb', x: 80, y: 150, w: 130, h: 150, icon: '📄', title: 'handbook.pdf', lines: 6, tone: 'teal' }),
+            S.box({ key: 'rag1', x: 240, y: 150, w: 210, h: 150, text: 'written by people\nsame for every user\nrarely changes\nread-only', tone: 'neutral', size: 14 }),
+            S.box({ key: 'memx', x: 560, y: 150, w: 130, h: 150, text: 'm1 … m6\nper user', tone: 'teal', bold: true, mono: true, size: 14 }),
+            S.box({ key: 'mem1', x: 720, y: 150, w: 210, h: 150, text: 'written by the agent\none store per user\nchanges every session\nadd · update · delete', tone: 'orange', size: 14 }),
+            S.box({ key: 'shared', x: 500, y: 490, anchor: 'center', w: 640, h: 56, text: 'shared engine:  embed → vector search → top-k → paste into the prompt', tone: 'purple', bold: true, size: 15 }),
+            S.arrow({ key: 'sh1', from: 'ragr@bottom', to: 'shared@top', tone: 'muted', dashed: true }),
+            S.arrow({ key: 'sh2', from: 'memr@bottom', to: 'shared@top', tone: 'muted', dashed: true })
+          ];
+        }
+      },
+      {
+        chapter: 'Managing memory',
         title: 'Memory as a tool the agent calls',
         text: '<p>So far your <b>code</b> decided when to save and search. The alternative is to give the agent memory <b>tools</b> and let the model decide — exactly the tool calling from lesson 2.</p>' +
           '<p>Here the user mentions a new preference mid-chat, and the model itself emits a <code class="c-yellow">save_memory</code> call. Later it can call <code class="c-yellow">search_memory</code> when it thinks something from the past might help.</p>' +
           '<div class="note scale">This is how several production systems work. Anthropic\'s API, for example, offers a memory tool where the model reads and writes files in a <code>/memories</code> directory that your application stores; other frameworks expose similar save/search tools backed by a vector DB.</div>',
         deeper: '<p>The trade-off: automatic extraction (your code, after every session) is consistent but may save junk; tool-based memory is selective but the model may forget to save. Many systems do both — a background extractor plus tools for explicit "remember this" requests.</p>',
-        code: 'TOOLS = [{\n  "name": "save_memory",\n  "description": "Save a durable fact about the user for future sessions.",\n  "input_schema": {"type": "object",\n                   "properties": {"fact": {"type": "string"}},\n                   "required": ["fact"]}\n}, {\n  "name": "search_memory",\n  "description": "Search saved facts about the user by meaning.",\n  "input_schema": {"type": "object",\n                   "properties": {"query": {"type": "string"}},\n                   "required": ["query"]}\n}]',
+        code: 'TOOLS = [{\n  "name": "save_memory",\n  "description":\n    "Save a durable fact about the user.",\n  "input_schema": {"type": "object",\n    "properties": {\n      "fact": {"type": "string"}},\n    "required": ["fact"]}\n}, {\n  "name": "search_memory",\n  "description":\n    "Search saved facts by meaning.",\n  "input_schema": {"type": "object",\n    "properties": {\n      "query": {"type": "string"}},\n    "required": ["query"]}\n}]',
         codeTitle: 'memory tools',
         codeLang: 'py',
         scene: function (S) {
@@ -622,8 +645,8 @@
           return [
             title('Read → assemble → run → write'),
             S.box({ key: 'pu', x: 40, y: 260, w: 140, h: 60, text: 'user message', tone: 'accent', bold: true }),
-            S.region({ key: 'vdb', x: 230, y: 420, w: 200, h: 120, title: 'vector DB', tone: 'teal' }),
-            S.token({ key: 'pm', x: 330, y: 485, anchor: 'center', text: 'm1 … m6', tone: 'teal', size: 13 }),
+            S.region({ key: 'vdb', x: 280, y: 420, w: 200, h: 120, title: 'vector DB', tone: 'teal' }),
+            S.token({ key: 'pm', x: 380, y: 485, anchor: 'center', text: 'm1 … m6', tone: 'teal', size: 13 }),
             S.region({ key: 'win', x: 230, y: 90, w: 300, h: 290, title: 'context window', tone: 'orange' }),
             S.box({ key: 'w1', x: 245, y: 125, w: 270, h: 36, text: 'system prompt + tools', tone: 'purple', size: 13 }),
             S.box({ key: 'w2', x: 245, y: 170, w: 270, h: 36, text: '<memories> top-k', tone: 'teal', size: 13 }),
