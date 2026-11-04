@@ -729,7 +729,7 @@
           var tone = ['', 'var(--t-purple)', 'var(--t-orange)', 'var(--t-teal)'];
           var h = '<table style="width:100%;border-collapse:collapse;font-size:14px">';
           rows.forEach(function (r, i) {
-            h += '<tr style="border-bottom:1px solid var(--line)">';
+            h += '<tr style="border-bottom:1px solid var(--border)">';
             r.forEach(function (c, j) {
               var st = 'padding:7px 10px;text-align:' + (j ? 'center' : 'left') + ';';
               if (i === 0) st += 'font-weight:700;color:' + tone[j] + ';font-size:15px;';
