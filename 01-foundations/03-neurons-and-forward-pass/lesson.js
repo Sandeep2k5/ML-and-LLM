@@ -91,7 +91,7 @@
       return S.arrow({
         key: 'o' + i, from: 'n' + i + '@right', to: 'out@left', gap: 2,
         tone: o.tone || 'muted', flow: o.flow, width: o.width || 1.8, dim: o.dimSet ? o.dimSet[i] : false,
-        label: o.labels ? f(W2[i]) : null
+        label: o.labels ? f1(W2[i]) : null
       });
     });
   }
@@ -107,22 +107,22 @@
   function contribBars(w1, w2, b) {
     var c = [r4(w1 * X[0]), r4(w2 * X[1]), r4(b)];
     var z = r4(c[0] + c[1] + c[2]);
-    var CX = 690, SC = 70, Y0 = 150, DY = 72;
+    var CX = 720, SC = 100, Y0 = 150, DY = 72;
     var names = ['x₁ · w₁', 'x₂ · w₂', 'bias b'];
     var formulas = [f1(X[0]) + ' × ' + par(w1), f1(X[1]) + ' × ' + par(w2), ''];
     var out = [
-      S.box({ key: 'axis0', x: CX, y: Y0 - 30, w: 2, h: DY * 3 + 120, tone: 'muted', style: 'border-radius:1px', allowOverlap: true, opacity: 0.6 }),
+      S.box({ key: 'axis0', x: CX - 1, y: Y0 - 26, w: 2, h: DY * 3 + 110, tone: 'muted', style: 'padding:0;border:0;border-radius:1px;background:var(--t-muted)', allowOverlap: true }),
       S.text({ key: 'axl', x: CX, y: Y0 - 34, anchor: 'bottom', text: '0', size: 12, tone: 'muted', mono: true })
     ];
     function bar(key, v, y, tone, label, extraTxt) {
-      var w = Math.max(Math.abs(v) * SC, 2);
+      var w = Math.max(Math.min(Math.abs(v), 2.2) * SC, 3);
       var x = v >= 0 ? CX : CX - w;
-      out.push(S.box({ key: key, x: x, y: y, w: w, h: 34, tone: tone, text: '', allowOverlap: true }));
+      out.push(S.box({ key: key, x: x, y: y, w: w, h: 34, tone: tone, text: '', allowOverlap: true, style: 'padding:0;background:rgb(var(--c-rgb) / .5)' }));
       out.push(S.text({ key: key + 'v', x: v >= 0 ? CX + w + 8 : CX - w - 8, y: y + 17, anchor: v >= 0 ? 'left' : 'right', text: f(v), size: 15, bold: true, mono: true, tone: tone }));
-      out.push(S.text({ key: key + 'n', x: 420, y: y + 17, anchor: 'left', text: label + (extraTxt ? '\n' + extraTxt : ''), size: 12.5, tone: 'neutral', mono: true }));
+      out.push(S.text({ key: key + 'n', x: 375, y: y + 17, anchor: 'left', text: label + (extraTxt ? '\n' + extraTxt : ''), size: 12.5, tone: 'neutral', mono: true }));
     }
     for (var i = 0; i < 3; i++) bar('cb' + i, c[i], Y0 + i * DY, c[i] >= 0 ? 'green' : 'red', names[i], formulas[i]);
-    out.push(S.box({ key: 'csep', x: 420, y: Y0 + 3 * DY - 8, w: 540, h: 2, tone: 'muted', opacity: 0.5, allowOverlap: true }));
+    out.push(S.box({ key: 'csep', x: 375, y: Y0 + 3 * DY - 6, w: 590, h: 2, tone: 'muted', style: 'padding:0;border:0;background:var(--border)', allowOverlap: true }));
     bar('cbz', z, Y0 + 3 * DY + 10, 'orange', 'z = sum', '');
     return { items: out, z: z, c: c };
   }
@@ -130,7 +130,7 @@
   /* --- slider panel shared by the two interactive steps of chapter 2 --- */
   var UI_HTML =
     '<div style="display:flex;flex-direction:column;gap:12px">' +
-    ['w1:w₁:-1.5:1.5', 'w2:w₂:-1.5:1.5', 'b:b (bias):-1:1'].map(function (s) {
+    ['w1:w₁:-1:1', 'w2:w₂:-1:1', 'b:b (bias):-1:1'].map(function (s) {
       var p = s.split(':');
       return '<div><div style="font-size:13px;font-weight:600;color:var(--t-purple)">' + p[1] + ' = <span id="v_' + p[0] + '" style="font-family:var(--mono)"></span></div>' +
         '<input id="s_' + p[0] + '" type="range" min="' + p[2] + '" max="' + p[3] + '" step="0.05" style="width:100%"></div>';
@@ -214,8 +214,8 @@
   function network(fw, o) {
     o = o || {};
     var items = [];
-    items.push(circ('in0', 120, IN_Y[0], 70, 'x₁\n' + f(o.x ? o.x[0] : X[0]), 'accent'));
-    items.push(circ('in1', 120, IN_Y[1], 70, 'x₂\n' + f(o.x ? o.x[1] : X[1]), 'accent'));
+    items.push(circ('in0', 120, IN_Y[0], 70, 'x₁\n' + f1(o.x ? o.x[0] : X[0]), 'accent'));
+    items.push(circ('in1', 120, IN_Y[1], 70, 'x₂\n' + f1(o.x ? o.x[1] : X[1]), 'accent'));
     for (var i = 0; i < 3; i++) {
       var off = fw.h[i] === 0;
       items.push(hidden(i, { val: 'h = ' + f(fw.h[i]), tone: off ? 'red' : 'purple', dim: off && o.dimOff }));
@@ -395,7 +395,7 @@
         scene: function () {
           var cb = contribBars(W1[0][0], W1[0][1], B1[0]);
           return [title('z is a sum of pushes')].concat(cb.items, [
-            S.text({ key: 'side', x: 60, y: 160, w: 300, cls: 'wrap neutraltext', size: 14, text: 'A weight scales its input. Its sign decides the direction of the push, its size decides how hard.\n\nThe bias is a push that is always there, whatever the inputs are.' })
+            S.text({ key: 'side', x: 50, y: 160, w: 290, cls: 'wrap neutraltext', size: 14, text: 'A weight scales its input. Its sign decides the direction of the push, its size decides how hard.\n\nThe bias is a push that is always there, whatever the inputs are.' })
           ]);
         }
       },
@@ -411,7 +411,7 @@
           var st = wState(ctx);
           var cb = contribBars(st.w1, st.w2, st.b);
           return [title('Drag the weights and the bias')].concat(cb.items, [
-            S.html({ key: 'ui', x: 50, y: 130, w: 300, h: 250, html: UI_HTML })
+            S.html({ key: 'ui', x: 40, y: 130, w: 290, h: 250, html: UI_HTML })
           ]);
         },
         onEnter: wireSliders
@@ -663,12 +663,12 @@
         title: 'The forward pass in NumPy',
         text: '<p>Here is the whole network in NumPy. Each line of the forward pass is one step you have just watched.</p>' +
           '<ul><li><code>W1 @ x + b1</code> — the layer, as a matrix multiply plus a vector add</li><li><code>np.maximum(0, z1)</code> — ReLU, element-wise</li><li><code>w2 @ h + b2</code> — the output neuron, a dot product plus a bias</li></ul>' +
-          '<p>The comments on the right are the actual values printed when you run it.</p>',
+          '<p>The comments on the right are the values you get when you run it (rounded — floating point prints 0.9 as 0.9000000000000001).</p>',
         scene: function () {
           return [
             title('Three lines of NumPy'),
             S.code({
-              key: 'code', x: 60, y: 76, w: 880, h: 410, title: 'tiny_mlp.py', lang: 'py', hl: [13, 14, 15],
+              key: 'code', x: 60, y: 76, w: 880, h: 410, title: 'tiny_mlp.py', lang: 'py', hl: [12, 13, 14],
               code: 'import numpy as np\n\n' +
                 'x  = np.array([1.0, 2.0])               # input, shape (2,)\n' +
                 'W1 = np.array([[ 0.5,  -0.25],\n' +
@@ -678,7 +678,6 @@
                 'w2 = np.array([1.0, -0.5, 0.8])         # (3,)\n' +
                 'b2 = -0.2\n\n' +
                 '# the forward pass\n' +
-                '\n' +
                 'z1  = W1 @ x + b1         # [ 0.1  -0.3   1.25]   shape (3,)\n' +
                 'h   = np.maximum(0, z1)   # [ 0.1   0.    1.25]   ReLU\n' +
                 'out = w2 @ h + b2         # ' + f(FW.out).replace('−', '-') + '                   a single number'
@@ -829,9 +828,9 @@
             circ('n0', 400, 290, 110, 'Σ + b\nz = ' + f(Z), 'purple', { size: 16 }),
             S.arrow({ key: 'e00', from: 'in0@right', to: 'n0@left', tone: 'accent', label: 'w₁ = 0.5', labelDy: -14 }),
             S.arrow({ key: 'e10', from: 'in1@right', to: 'n0@left', tone: 'accent', label: 'w₂ = −0.25', labelDy: 14 }),
-            S.box({ key: 'nx', x: 640, y: 290, anchor: 'center', w: 150, h: 70, text: '?\nlesson 04', tone: 'orange', bold: true, pulse: true }),
+            S.box({ key: 'nx', x: 610, y: 290, anchor: 'center', w: 130, h: 70, text: '?\nlesson 04', tone: 'orange', bold: true, pulse: true }),
             S.arrow({ key: 'az', from: 'n0', to: 'nx', tone: 'orange', width: 2.5, dashed: true }),
-            S.box({ key: 'tgt', x: 870, y: 290, anchor: 'center', w: 130, h: 70, text: 'target\ny = 1', tone: 'green', bold: true }),
+            S.box({ key: 'tgt', x: 890, y: 290, anchor: 'center', w: 110, h: 70, text: 'target\ny = 1', tone: 'green', bold: true }),
             S.arrow({ key: 'at', from: 'nx', to: 'tgt', tone: 'muted', dashed: true, label: 'how wrong?' }),
             cap('Next: turn z into a probability (lesson 04), compare it with the target (lesson 05), and fix the weights (lesson 06).', 470, 760)
           ];
