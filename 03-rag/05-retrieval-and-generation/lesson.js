@@ -132,6 +132,10 @@
     ];
   }
   var IDX = [0, 1, 2, 3, 4, 5];
+  function hline(S, key, y) {
+    return S.html({ key: key, x: 34, y: y - 1, w: 932, h: 3, allowOverlap: true,
+      html: '<div style="width:100%;height:3px;background:var(--t-orange);border-radius:2px"></div>' });
+  }
 
   /* ---- chapter 3: the prompt ---- */
   var PRX = 470, PRW = 510;
@@ -154,6 +158,7 @@
   function leftList(S, moved, opt) {
     opt = opt || {};
     var out = [];
+    if (moved) out.push(S.text({ key: 'movedl', x: 240, y: 270, anchor: 'center', text: 'top-3 moved into\nthe prompt  →', size: 15, bold: true, tone: 'teal', cls: 'center' }));
     R1.forEach(function (ci, p) {
       if (moved && p < 3) {
         out.push(S.box({ key: 'ck' + ci, x: 500, y: ctxY(p), w: 450, h: 56, html: chunkHtml(ci, p + 1), tone: opt.hiPos === p ? 'orange' : 'teal', glow: opt.hiPos === p }));
@@ -214,7 +219,7 @@
     return x;
   }
   function ansRegion(S, h) {
-    return S.region({ key: 'ansr', x: 484, y: 100, w: 496, h: h || 110, title: 'answer, one token at a time', tone: 'green' });
+    return S.region({ key: 'ansr', x: 484, y: 100, w: 496, h: h || 150, title: 'answer, one token at a time', tone: 'green' });
   }
 
   var CODE_RETRIEVE =
@@ -416,7 +421,6 @@
         scene: function (S) {
           return [title(S, 'Ranked: best match first')]
             .concat(qrow(S, '“' + QUESTION + '”', q), rows(S, { pos: POS1, scores: S1 }), [
-              S.text({ key: 'rk', x: 30, y: rowY(0) + 29, anchor: 'right', text: '1', size: 13, bold: true, tone: 'muted' }),
               note(S, 'A close second matters: the gap between the right chunk and a plausible distractor is only ' + f(S1[VAC] - S1[SICK]) + '.')
             ]);
         }
@@ -431,8 +435,7 @@
           var drop = R1.slice(3);
           return [title(S, 'top-k with k = 3')]
             .concat(qrow(S, '“' + QUESTION + '”', q), rows(S, { pos: POS1, scores: S1, dimSet: drop }), [
-              S.box({ key: 'kcut', x: 40, y: rowY(3) - 7, w: 920, h: 3, tone: 'orange', cls: 'fill', text: '', allowOverlap: true }),
-              S.text({ key: 'kcutl', x: 960, y: rowY(3) - 8, anchor: 'br', text: 'k = 3', size: 13, bold: true, tone: 'orange' }),
+              hline(S, 'kcut', rowY(3) - 2),
               note(S, 'Above the orange line: goes into the prompt. Below it: left out.')
             ]);
         }
@@ -453,7 +456,7 @@
               S.html({ key: 'kui', x: 680, y: 56, w: 280, h: 52,
                 html: '<div style="font-size:12.5px;font-weight:650;margin-bottom:4px">k = <span id="kv">3</span> chunks into the prompt</div>' +
                   '<input id="kslider" type="range" min="1" max="6" step="1" value="3" style="width:100%">' }),
-              S.box({ key: 'kcut', x: 40, y: (k < 6 ? rowY(k) - 7 : rowY(5) + 58), w: 920, h: 3, tone: 'orange', cls: 'fill', text: '', allowOverlap: true }),
+              hline(S, 'kcut', k < 6 ? rowY(k) - 2 : rowY(5) + 61),
               note(S, k === 1 ? 'k = 1 works here only because the vacation chunk happens to be ranked first. One ranking mistake and the answer is gone.' :
                 (k >= 5 ? 'Now the prompt also carries expenses and laptops — tokens spent on text that cannot help, and that the model must ignore.' :
                   'A middle value keeps the right chunk plus a couple of spares, at a modest token cost.'))
@@ -480,8 +483,9 @@
           var drop = R1.slice(3);
           return [title(S, 'Threshold: score ≥ ' + THR)]
             .concat(qrow(S, '“' + QUESTION + '”', q), rows(S, { pos: POS1, scores: S1, dimSet: drop }), [
-              S.box({ key: 'thr', x: BARX + THR * BARW - 1, y: ROW0 - 8, w: 3, h: 6 * ROWH + 4, tone: 'red', cls: 'fill', text: '', allowOverlap: true, label: THR + '' }),
-              S.box({ key: 'kcut', x: 40, y: rowY(3) - 7, w: 920, h: 3, tone: 'orange', cls: 'fill', text: '', allowOverlap: true }),
+              S.html({ key: 'thr', x: BARX + THR * BARW - 1, y: ROW0 - 6, w: 3, h: 6 * ROWH + 2, allowOverlap: true, html: '<div style="width:3px;height:100%;background:var(--t-red);border-radius:2px"></div>' }),
+              S.text({ key: 'thrl', x: BARX + THR * BARW, y: ROW0 - 8, anchor: 'bottom', text: 'min ' + THR, size: 12, bold: true, tone: 'red' }),
+              hline(S, 'kcut', rowY(3) - 2),
               note(S, 'Red line: the threshold at ' + THR + '. Bars that end left of it (' + (6 - passThr) + ' here) would be discarded even if k were larger.')
             ]);
         }
@@ -634,7 +638,7 @@
         scene: function (S) {
           var pts = [], n = 20, i;
           for (i = 0; i < n; i++) {
-            var t = i / (n - 1), acc = 0.55 + 0.3 * Math.pow(2 * t - 1, 2) + (t < 0.08 ? 0.08 : 0);
+            var t = i / (n - 1), acc = 0.55 + 0.3 * Math.pow(2 * t - 1, 2) + 0.06 * (1 - t);
             pts.push([80 + t * 760, 380 - (acc - 0.5) * 520]);
           }
           var path = pts.map(function (p, j) { return (j ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
@@ -679,7 +683,7 @@
           return [title(S, 'Generating: "New employees get …"')]
             .concat(promptMini(S, { hi: 1 }), [ansRegion(S)], ansTokens(S, 3), [
               S.token({ key: 'nextq', x: ansNextX(3), y: AY0, text: '?', tone: 'orange', size: 14, pulse: true }),
-              S.arrow({ key: 'attn', points: ['pm1@top', [155, 108], [470, 108], [ansNextX(3) + 14, 108], 'nextq@top'], tone: 'orange', dashed: true, label: 'attends to [1]', labelDy: -10 }),
+              S.arrow({ key: 'attn', points: ['pm1@right', [ansNextX(3) + 14, 214], 'nextq@bottom'], tone: 'orange', dashed: true, label: 'attends to [1]', labelDy: 14 }),
               note(S, 'The dashed arrow is conceptual: real attention spreads over every prompt token, but it weighs chunk [1] most for this position.', 470)
             ]);
         }
@@ -724,7 +728,7 @@
         scene: function (S) {
           return [title(S, '[1] → handbook.pdf, page 2')]
             .concat(promptMini(S, { hi: 1 }), [ansRegion(S)], ansTokens(S, ATOK.length, { hi: 13 }), [
-              S.doc({ key: 'srcdoc', x: 600, y: 270, w: 250, h: 190, icon: '📄', title: 'handbook.pdf · page 2', tone: 'teal', from: 'a13',
+              S.doc({ key: 'srcdoc', x: 600, y: 290, w: 250, h: 190, icon: '📄', title: 'handbook.pdf · page 2', tone: 'teal', from: 'a13',
                 lines: ['4. Time off', 'New employees receive 20', 'days of paid vacation per', 'year, accrued monthly.', '…'] }),
               S.arrow({ key: 'citear', from: 'a13@bottom', to: 'srcdoc@top', tone: 'teal', flow: true })
             ]);
@@ -742,7 +746,7 @@
         scene: function (S) {
           return [
             title(S, 'Generate: one Messages API call'),
-            S.code({ key: 'code', x: 60, y: 80, w: 560, h: 290, title: 'rag/generate.py', lang: 'py', hl: [7, 8], code: CODE_CALL }),
+            S.code({ key: 'code', x: 60, y: 80, w: 560, h: 290, title: 'rag/generate.py', lang: 'py', hl: [8, 9], code: CODE_CALL }),
             S.box({ key: 'g_sys', x: 660, y: 120, w: 290, h: 60, tone: 'neutral', size: 13, text: 'system = the instructions\n(same every request)' }),
             S.box({ key: 'g_usr', x: 660, y: 200, w: 290, h: 60, tone: 'orange', size: 13, text: 'user = <context> [1][2][3] </context>\n+ Question' }),
             S.box({ key: 'g_out', x: 660, y: 300, w: 290, h: 60, tone: 'green', size: 13, text: 'answer = "' + ANSWER.slice(0, 22) + '…"' }),
@@ -762,7 +766,7 @@
         scene: function (S) {
           return [title(S, 'Top-3 for a question with no answer in the corpus')]
             .concat(qrow(S, '“' + Q2 + '”', q2), rows(S, { pos: POS2, scores: S2, dimSet: R2.slice(3) }), [
-              S.box({ key: 'kcut', x: 40, y: rowY(3) - 7, w: 920, h: 3, tone: 'orange', cls: 'fill', text: '', allowOverlap: true }),
+              hline(S, 'kcut', rowY(3) - 2),
               note(S, 'Three confident matches. None of them mentions parental leave.')
             ]);
         }
@@ -776,8 +780,8 @@
         scene: function (S) {
           return [title(S, 'No abstain rule → a confident, cited fabrication', 'red')]
             .concat(promptMini(S, { chunks: R2.slice(0, 3), sysText: 'answer using the context\n(no "I don\'t know" rule)', sysTone: 'red', qText: 'Question: parental leave?' }), [
-              S.region({ key: 'ansr', x: 484, y: 100, w: 496, h: 150, title: 'answer', tone: 'red' }),
-              S.box({ key: 'outans', x: 504, y: 130, w: 456, h: 96, tone: 'red', size: 15, bold: true, text: '“New parents get 12 weeks of\npaid leave [1].”', sub: '✗ not in any chunk · [1] is sick leave' }),
+              S.region({ key: 'ansr', x: 484, y: 100, w: 496, h: 170, title: 'answer', tone: 'red' }),
+              S.box({ key: 'outans', x: 504, y: 126, w: 456, h: 88, tone: 'red', size: 15, bold: true, text: '“New parents get 12 weeks of\npaid leave [1].”', sub: '✗ not in any chunk · [1] is sick leave' }),
               note(S, '"12 weeks" came from the model\'s training data about other companies — not from Acme.', 470)
             ]);
         }
@@ -792,8 +796,8 @@
         scene: function (S) {
           return [title(S, 'Same retrieval, honest answer', 'green')]
             .concat(promptMini(S, { chunks: R2.slice(0, 3), sysText: 'only the context · cite\n· else say "I don\'t know"', qText: 'Question: parental leave?' }), [
-              S.region({ key: 'ansr', x: 484, y: 100, w: 496, h: 150, title: 'answer', tone: 'green' }),
-              S.box({ key: 'outans', x: 504, y: 130, w: 456, h: 96, tone: 'green', size: 15, bold: true, text: '“The handbook excerpts I have do not\nmention parental leave, so I don\'t know.”', sub: '✓ faithful to the context' }),
+              S.region({ key: 'ansr', x: 484, y: 100, w: 496, h: 170, title: 'answer', tone: 'green' }),
+              S.box({ key: 'outans', x: 504, y: 126, w: 456, h: 88, tone: 'green', size: 15, bold: true, text: '“The handbook excerpts I have do not\nmention parental leave, so I don\'t know.”', sub: '✓ faithful to the context' }),
               note(S, 'One sentence of instructions is the difference between this and the previous step.', 470)
             ]);
         }
