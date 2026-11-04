@@ -387,7 +387,7 @@
         text: '<p>The model never sees MCP. So the host <b>translates</b>: each MCP tool becomes an entry in the <code>tools</code> list of the model API call. Name and description carry over; <code>inputSchema</code> becomes the API\'s <code>input_schema</code>, unchanged.</p>' +
           '<p>The host does this for every connected server and merges the results, so the model sees one flat list: <code>get_weather</code>, <code>search_restaurants</code>, <code>book_table</code> — without knowing they came from two different servers.</p>' +
           '<div class="note">If two servers both offer a tool called <code>search</code>, the host has to disambiguate, typically by prefixing the server name. The protocol leaves that to the host.</div>',
-        code: 'mcp_tools = (await session.list_tools()).tools\n\nllm_tools = [{"name": t.name,\n              "description": t.description,\n              "input_schema": t.inputSchema}\n             for t in mcp_tools]',
+        code: 'resp = await session.list_tools()\nmcp_tools = resp.tools\n\nllm_tools = [{"name": t.name,\n              "description": t.description,\n              "input_schema": t.inputSchema}\n             for t in mcp_tools]',
         codeTitle: 'MCP tool → API tool',
         scene: function (S) {
           return [
@@ -548,7 +548,7 @@
           '<li><b><span class="term">elicitation</span></b> — the server asks the <i>user</i> for input mid-task: "Which of these two restaurants did you mean?"</li></ul>' +
           '<p>Sampling and elicitation are <b>client</b> capabilities: a server may only use them if the client announced them in <code>initialize</code>.</p>',
         scene: function (S) {
-          return [title('Server → client messages')].concat(band(S, { label: 'list_changed / sampling / elicitation', dir: 'left', wireTone: 'purple', glowSrv: true }), [
+          return [title('Server → client messages')].concat(band(S, { label: 'server-initiated', dir: 'left', wireTone: 'purple', glowSrv: true }), [
             S.box({ key: 'b1', x: 60, y: 270, w: 270, h: 150, text: 'notification\n\n"my tools changed"\n→ client re-lists', tone: 'neutral', size: 14 }),
             S.box({ key: 'b2', x: 365, y: 270, w: 270, h: 150, text: 'sampling\n\n"LLM, please summarise"\n→ host\'s model, user approves', tone: 'purple', size: 14 }),
             S.box({ key: 'b3', x: 670, y: 270, w: 270, h: 150, text: 'elicitation\n\n"which restaurant?"\n→ host asks the user', tone: 'accent', size: 14 })
@@ -601,13 +601,13 @@
         title: 'Plug it into a host',
         text: '<p>To use the server, tell a host how to launch it. Most hosts read a small config like the one on the left: a name, and the command that starts the process.</p>' +
           '<p>When the host starts, it runs <code>python weather_server.py</code>, performs the three-message handshake, calls <code>tools/list</code> — and <code>get_weather</code> appears in the model\'s tool list. No change to the host\'s code.</p>' +
-          '<p>The right-hand listing is the same thing done by hand with the Python SDK\'s client: connect, initialize, list, call. That is the host\'s side of every message in this lesson.</p>',
-        code: 'params = StdioServerParameters(\n    command="python", args=["weather_server.py"])\n\nasync with stdio_client(params) as (read, write):\n    async with ClientSession(read, write) as s:\n        await s.initialize()          # msgs 1-3\n        tools = await s.list_tools()  # msgs 4-5\n        res = await s.call_tool(      # msgs 8-9\n            "get_weather",\n            {"city": "Paris", "date": "tomorrow"})',
+          '<p>The code in the panel is the same thing done by hand with the Python SDK\'s client: connect, initialize, list, call. That is the host\'s side of every message in this lesson.</p>',
+        code: 'params = StdioServerParameters(\n    command="python",\n    args=["weather_server.py"])\n\nasync with stdio_client(params) as (r, w):\n  async with ClientSession(r, w) as s:\n    await s.initialize()       # msgs 1-3\n    tools = await s.list_tools()  # 4-5\n    res = await s.call_tool(      # 8-9\n        "get_weather",\n        {"city": "Paris",\n         "date": "tomorrow"})',
         codeTitle: 'an MCP client in Python',
         scene: function (S) {
           return [
             title('Config in, tools out'),
-            S.code({ key: 'cfg', x: 30, y: 90, w: 430, h: 220, lang: 'json', title: 'host config (mcpServers)', size: 13,
+            S.code({ key: 'cfg', x: 30, y: 90, w: 430, h: 260, lang: 'json', title: 'host config (mcpServers)', size: 13,
               code: pj({ mcpServers: { weather: { command: 'python', args: ['weather_server.py'] }, restaurants: { url: 'https://mcp.example.com/mcp' } } }, 40) }),
             S.box({ key: 'hostb', x: 520, y: 110, w: 200, h: 70, text: 'host starts', tone: 'accent', bold: true }),
             S.box({ key: 'hs', x: 520, y: 220, w: 200, h: 70, text: 'initialize ×3\ntools/list', tone: 'orange', mono: true, size: 13 }),
