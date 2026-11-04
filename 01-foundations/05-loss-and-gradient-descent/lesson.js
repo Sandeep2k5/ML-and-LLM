@@ -102,8 +102,8 @@
   }
   function target(o) {
     o = o || {};
-    return S.box({ key: 'tgt', x: 755, y: 360, w: 190, h: 60, text: 'y = 1', tone: 'neutral', mono: true, bold: true, size: 18,
-      label: 'target (the right answer)', glow: !!o.glow });
+    return S.box({ key: 'tgt', x: 755, y: 400, w: 190, h: 60, text: 'y = 1', tone: 'neutral', mono: true, bold: true, size: 18,
+      sub: 'target (the right answer)', glow: !!o.glow });
   }
 
   /* chapter 2: the left column after the neuron fades */
@@ -196,7 +196,7 @@
     return { els: els, pts: out, diverged: diverged };
   }
   function trailTable(tr) {
-    var s = tr.pts.map(function (p, i) { return 'step ' + i + ':  θ = ' + (p.show ? f(p.t, 3) : '(off the chart)'); }).join('\n');
+    var s = tr.pts.map(function (p, i) { return 'step ' + i + ':  θ = ' + f(p.t, 3) + (p.show ? '' : '  off chart'); }).join('\n');
     return S.box({ key: 'trtab', x: 640, y: 150, w: 320, h: 200, text: s, tone: tr.diverged ? 'red' : 'neutral', mono: true, size: 14, label: 'where θ lands' });
   }
 
@@ -274,7 +274,7 @@
           return [title('loss = how wrong, as one number')].concat(neuron({ dimNeuron: true }), [
             target(),
             S.arrow({ key: 'gap', from: 'pred@bottom', to: 'tgt@top', both: true, tone: 'orange', width: 2.5, label: 'gap ' + f(Y - F0.p), labelDx: 52 }),
-            S.box({ key: 'loss', x: 400, y: 380, w: 260, h: 70, text: 'L = loss(p, y) = ?', tone: 'orange', mono: true, bold: true, size: 17, label: 'the loss function', glow: true }),
+            S.box({ key: 'loss', x: 400, y: 395, w: 260, h: 70, text: 'L = loss(p, y) = ?', tone: 'orange', mono: true, bold: true, size: 17, sub: 'the loss function', glow: true }),
             S.arrow({ key: 'apl', from: 'pred@left', to: 'loss@top', tone: 'orange', dashed: true }),
             S.arrow({ key: 'atl', from: 'tgt@left', to: 'loss@right', tone: 'orange', dashed: true }),
             caption('0 = perfect · bigger = worse', 500)
@@ -294,7 +294,7 @@
           return [title('Squared error: (1 − 0.525)² = ' + f(F0.mse, 4))].concat(neuron({ dimNeuron: true }), [
             target(),
             S.arrow({ key: 'gap', from: 'pred@bottom', to: 'tgt@top', both: true, tone: 'orange', width: 2.5, label: 'gap ' + f(Y - F0.p), labelDx: 52 }),
-            S.box({ key: 'loss', x: 400, y: 380, w: 260, h: 70, text: '(1 − ' + f(F0.p) + ')²\n= ' + f(F0.mse, 4), tone: 'orange', mono: true, bold: true, size: 16, label: 'squared error', glow: true }),
+            S.box({ key: 'loss', x: 400, y: 395, w: 260, h: 70, text: '(1 − ' + f(F0.p) + ')²\n= ' + f(F0.mse, 4), tone: 'orange', mono: true, bold: true, size: 16, sub: 'squared error', glow: true }),
             S.arrow({ key: 'apl', from: 'pred@left', to: 'loss@top', tone: 'orange', dashed: true }),
             S.arrow({ key: 'atl', from: 'tgt@left', to: 'loss@right', tone: 'orange', dashed: true }),
             caption('Simple and sensible — but it barely notices when a probability is confidently wrong.', 500)
@@ -385,7 +385,7 @@
         code: 'import torch, torch.nn.functional as F\nlogits = torch.tensor([[-1.0, 0.5, 0.2, -0.3, 0.1, 2.1, 1.2, -0.5]])\nF.cross_entropy(logits, torch.tensor([5]))   # 0.7436  (softmax + -log in one)',
         scene: function () {
           return [title('Next token "mat": L = −ln(' + f(PROBS[5], 4) + ') = ' + f(L_MAT, 4))].concat(
-            leftCol('−ln(' + f(PROBS[5], 4) + ')\n= ' + f(L_MAT, 4), { p: PROBS[5] }), [
+            leftCol('−ln(' + f(PROBS[5], 4) + ')\n= ' + f(L_MAT, 4), { p: PROBS[5], y: '"mat"' }), [
               S.bars({ key: 'ceb', x: 340, y: 120, w: 590, h: 300, values: PROBS, labels: VOCAB, max: 0.6, tone: 'green', hl: 5, digits: 3,
                 label: 'softmax over the vocabulary — the right answer is "mat" (id 5)' }),
               caption('The target is now a token id (5) instead of 0 or 1, but the loss is the same idea.', 500)
@@ -414,13 +414,13 @@
         title: 'Which way is downhill?',
         text: '<p>We cannot see the whole curve in practice — computing it would mean running the model for every possible weight. We only know where we stand.</p>' +
           '<p>So probe nearby. Try w₁ a little smaller and a little bigger:</p>' +
-          '<ul><li>w₁ = 0.4 → L = ' + f(Lw1(0.4), 4) + ' (worse)</li><li>w₁ = 0.6 → L = ' + f(Lw1(0.6), 4) + ' (better)</li></ul>' +
-          '<p>Bigger w₁ is downhill. Fun detail: at w₁ = 0.4, z is exactly 0, p = 0.5 and the loss is ln 2 = 0.6931.</p>',
+          '<ul><li>w₁ = 0.0 → L = ' + f(Lw1(0), 4) + ' (worse)</li><li>w₁ = 1.0 → L = ' + f(Lw1(1), 4) + ' (better)</li></ul>' +
+          '<p>Bigger w₁ is downhill. But this probing costs two extra forward passes for just one weight, and it only says <i>better or worse</i>. We want something sharper.</p>',
         scene: function () {
-          return [title('Probe left and right of w₁ = 0.5'), c3base(), c3dot(W0[0], { glow: true }),
-            dot('pl', C3.sx(0.4), C3.sy(Lw1(0.4)), 'red', { r: 12 }), dot('pr', C3.sx(0.6), C3.sy(Lw1(0.6)), 'green', { r: 12 }),
+          return [title('Probe either side of w₁ = 0.5'), c3base(), c3dot(W0[0], { glow: true }),
+            dot('pl', C3.sx(0), C3.sy(Lw1(0)), 'red', { r: 14 }), dot('pr', C3.sx(1), C3.sy(Lw1(1)), 'green', { r: 14 }),
             S.box({ key: 'info', x: 640, y: 150, w: 320, h: 180, tone: 'neutral', mono: true, size: 15,
-              text: 'w₁ = 0.4  →  L = ' + f(Lw1(0.4), 4) + '\nw₁ = 0.5  →  L = ' + f(F0.L, 4) + '\nw₁ = 0.6  →  L = ' + f(Lw1(0.6), 4) + '\n\nbigger w₁ = lower loss', label: 'probing' })
+              text: 'w₁ = 0.0  →  L = ' + f(Lw1(0), 4) + '\nw₁ = 0.5  →  L = ' + f(F0.L, 4) + '\nw₁ = 1.0  →  L = ' + f(Lw1(1), 4) + '\n\nbigger w₁ = lower loss', label: 'probing' })
           ];
         }
       },
@@ -499,7 +499,7 @@
         scene: function () {
           return [title('θ ← θ − η · ∇L      (η = ' + ETA + ')'),
             theta('th', [W0[0], W0[1], B0], 90, 'θ  (now)', 'purple', { labels: true }),
-            S.text({ key: 'op1', x: 300, y: 252, anchor: 'center', text: '−  ' + ETA + ' ×', size: 22, bold: true, tone: 'muted' }),
+            S.text({ key: 'op1', x: 318, y: 252, anchor: 'center', text: '−  ' + ETA + ' ×', size: 22, bold: true, tone: 'muted' }),
             theta('gv', G0, 380, '∇L', 'orange'),
             S.text({ key: 'op2', x: 545, y: 252, anchor: 'center', text: '=', size: 26, bold: true, tone: 'muted' }),
             theta('th2', ['', '', ''], 600, 'θ  (after one step)', 'purple'),
@@ -517,7 +517,7 @@
         scene: function () {
           return [title('New parameters: [' + f(W1[0], 4) + ', ' + f(W1[1], 4) + ', ' + f(B1, 4) + ']'),
             theta('th', [W0[0], W0[1], B0], 90, 'θ  (now)', 'purple', { labels: true }),
-            S.text({ key: 'op1', x: 300, y: 252, anchor: 'center', text: '−  ' + ETA + ' ×', size: 22, bold: true, tone: 'muted' }),
+            S.text({ key: 'op1', x: 318, y: 252, anchor: 'center', text: '−  ' + ETA + ' ×', size: 22, bold: true, tone: 'muted' }),
             theta('gv', G0, 380, '∇L', 'orange'),
             S.text({ key: 'op2', x: 545, y: 252, anchor: 'center', text: '=', size: 26, bold: true, tone: 'muted' }),
             theta('th2', [W1[0], W1[1], B1], 600, 'θ  (after one step)', 'green'),
@@ -689,8 +689,8 @@
           return [title('Average over a mini-batch, then step')].concat(ex, [
             S.text({ key: 'more', x: 575, y: 187, anchor: 'left', text: '… millions more', size: 14, tone: 'muted', italic: true }),
             S.region({ key: 'batch', x: 56, y: 130, w: 254, h: 104, title: 'mini-batch (3 here)', tone: 'orange' }),
-            S.box({ key: 'avg', x: 90, y: 300, w: 400, h: 70, tone: 'orange', mono: true, size: 15, text: 'L = (L₁ + L₂ + L₃) / 3\n∇L = average of the 3 gradients', label: 'one step uses' }),
-            S.arrow({ key: 'aav', from: 'batch', to: 'avg', tone: 'orange' }),
+            S.box({ key: 'avg', x: 90, y: 300, w: 400, h: 70, tone: 'orange', mono: true, size: 15, text: 'L = (L₁ + L₂ + L₃) / 3\n∇L = average of the 3 gradients' }),
+            S.arrow({ key: 'aav', from: 'batch@bottom', to: 'avg@top', tone: 'orange' }),
             S.box({ key: 'upd', x: 600, y: 300, w: 330, h: 70, tone: 'purple', mono: true, size: 15, text: 'θ ← θ − η · ∇L', label: 'update' }),
             S.arrow({ key: 'aup', from: 'avg', to: 'upd', tone: 'muted', flow: true }),
             caption('Next step: a different random batch. After every example has been seen once, that is one epoch.', 460)
@@ -710,10 +710,10 @@
             S.box({ key: 'o1', x: 70, y: 140, w: 270, h: 150, tone: 'neutral', size: 14, label: 'SGD', text: 'θ ← θ − η · ∇L\n\none fixed step size,\nno memory' }),
             S.box({ key: 'o2', x: 365, y: 140, w: 270, h: 150, tone: 'neutral', size: 14, label: 'SGD + momentum', text: 'v ← 0.9·v + ∇L\nθ ← θ − η · v\n\nremembers the direction' }),
             S.box({ key: 'o3', x: 660, y: 140, w: 270, h: 150, tone: 'purple', size: 14, label: 'Adam / AdamW', text: 'momentum\n+ per-parameter step size\n\nthe LLM default', glow: true }),
-            S.box({ key: 'gin', x: 350, y: 380, w: 300, h: 60, tone: 'orange', mono: true, bold: true, size: 16, text: '∇L  (from backprop)', label: 'all three need' }),
-            S.arrow({ key: 'g1', from: 'gin', to: 'o1@bottom', tone: 'orange', dashed: true }),
-            S.arrow({ key: 'g2', from: 'gin', to: 'o2@bottom', tone: 'orange', dashed: true }),
-            S.arrow({ key: 'g3', from: 'gin', to: 'o3@bottom', tone: 'orange', dashed: true })
+            S.box({ key: 'gin', x: 350, y: 380, w: 300, h: 60, tone: 'orange', mono: true, bold: true, size: 16, text: '∇L  (from backprop)' }),
+            S.arrow({ key: 'g1', from: 'gin@top', to: 'o1@bottom', tone: 'orange', dashed: true }),
+            S.arrow({ key: 'g2', from: 'gin@top', to: 'o2@bottom', tone: 'orange', dashed: true }),
+            S.arrow({ key: 'g3', from: 'gin@top', to: 'o3@bottom', tone: 'orange', dashed: true })
           ];
         }
       },
@@ -728,8 +728,8 @@
           '<p>Swap <code>SGD</code> for <code>AdamW</code> and the neuron for a transformer, and this is the skeleton of LLM training.</p>',
         scene: function () {
           return [title('The whole lesson in 12 lines'),
-            S.code({ key: 'code', x: 90, y: 90, w: 600, h: 400, title: 'train_neuron.py', lang: 'py', hl: [9, 10, 11], size: 14,
-              code: 'import torch\nimport torch.nn.functional as F\nx = torch.tensor([1.0, 2.0]); y = torch.tensor(1.0)\nw = torch.tensor([0.5, -0.25], requires_grad=True)\nb = torch.tensor(0.1, requires_grad=True)\nopt = torch.optim.SGD([w, b], lr=0.5)\nfor step in range(5):\n    p = torch.sigmoid(w @ x + b)        # forward\n    loss = F.binary_cross_entropy(p, y)  # 0.6444, 0.1969, ...\n    loss.backward()                      # gradients\n    opt.step()                           # θ ← θ − η∇L\n    opt.zero_grad()' }),
+            S.code({ key: 'code', x: 90, y: 100, w: 600, h: 330, title: 'train_neuron.py', lang: 'py', hl: [9, 10, 11], size: 14,
+              code: 'import torch\nimport torch.nn.functional as F\nx = torch.tensor([1.0, 2.0]); y = torch.tensor(1.0)\nw = torch.tensor([0.5, -0.25], requires_grad=True)\nb = torch.tensor(0.1, requires_grad=True)\nopt = torch.optim.SGD([w, b], lr=0.5)\nfor step in range(6):\n    p = torch.sigmoid(w @ x + b)        # forward\n    loss = F.binary_cross_entropy(p, y)  # 0.6444, 0.1969, ...\n    loss.backward()                      # gradients\n    opt.step()                           # θ ← θ − η∇L\n    opt.zero_grad()' }),
             S.box({ key: 'outp', x: 720, y: 130, w: 240, h: 190, tone: 'green', mono: true, size: 14, label: 'printed loss',
               text: HIST.map(function (h, i) { return 'step ' + i + ': ' + f(h.L, 4); }).join('\n') })
           ];
