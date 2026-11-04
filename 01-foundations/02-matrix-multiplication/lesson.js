@@ -49,19 +49,19 @@
   /* ---------------------------------------------------------------- layout */
   var CELL = 60, CH = 46;
   /* the classic layout: A to the left of C (rows line up), B above C (columns line up) */
-  var GC = { key: 'C', x: 560, y: 340, cell: CELL, cellH: CH, tone: 'green', label: 'C = A · B', showShape: true };
-  var GA = { key: 'A', x: 324, y: 340, data: A, cell: CELL, cellH: CH, tone: 'accent', label: 'A', showShape: true };
-  var GB = { key: 'B', x: 560, y: 136, data: B, cell: CELL, cellH: CH, tone: 'purple', label: 'B', showShape: true };
+  var GC = { key: 'C', x: 560, y: 340, cell: CELL, cellH: CH, tone: 'green', showShape: 'C = A · B   (2 × 2)' };
+  var GA = { key: 'A', x: 324, y: 340, data: A, cell: CELL, cellH: CH, tone: 'accent', showShape: 'A   (2 × 3)' };
+  var GB = { key: 'B', x: 560, y: 110, data: B, cell: CELL, cellH: CH, tone: 'purple', label: 'B', showShape: true };
 
   function title(S, t, tone) {
     return S.text({ key: 'ttl', x: 500, y: 24, anchor: 'top', text: t, size: 21, bold: true, tone: tone || 'neutral', cls: 'center' });
   }
   function side(S, txt, y) {
-    return S.text({ key: 'side', x: 40, y: y || 130, w: 250, cls: 'wrap neutraltext', size: 14, text: txt });
+    return S.text({ key: 'side', x: 50, y: y || 130, w: 250, cls: 'wrap neutraltext', size: 15, text: txt });
   }
   function workBox(S, txt, o) {
     o = o || {};
-    return S.box({ key: 'work', x: o.x || 540, y: o.y || 490, anchor: 'top', w: o.w || 470, h: 54, text: txt, tone: o.tone || 'orange', mono: true, size: o.size || 17, bold: true, label: o.label });
+    return S.box({ key: 'work', x: o.x || 540, y: o.y || 520, anchor: 'top', w: o.w || 470, h: 54, text: txt, tone: o.tone || 'orange', mono: true, size: o.size || 17, bold: true, label: o.label });
   }
 
   /* one step of the cell-by-cell multiply */
@@ -72,8 +72,8 @@
     var c = cp(GC, { data: partial(C, done), hl: { cells: [[i, j]], tone: 'orange' } });
     if (o.landFrom) c.cellFrom = o.landFrom;
     var out = [S.matrix(a), S.matrix(b), S.matrix(c)];
-    out.push(S.arrow({ key: 'rowArr', from: 'A[' + i + '][2]@right', to: 'C[' + i + '][' + j + ']@left', tone: 'orange', dashed: true, gap: 6 }));
-    out.push(S.arrow({ key: 'colArr', from: 'B[2][' + j + ']@bottom', to: 'C[' + i + '][' + j + ']@top', tone: 'orange', dashed: true, gap: 6 }));
+    out.push(S.arrow({ key: 'rowArr', from: 'A[' + i + '][2]@right', to: 'C[' + i + '][0]@left', tone: 'orange', dashed: true, gap: 6 }));
+    out.push(S.arrow({ key: 'colArr', from: 'B[2][' + j + ']@bottom', to: 'C[0][' + j + ']@top', tone: 'orange', dashed: true, gap: 6 }));
     return out;
   }
 
@@ -167,8 +167,8 @@
           return [
             title(S, 'A (2 × 3) · v (3) = ?'),
             S.matrix(GA),
-            S.matrix(cp(GB, { data: [[V[0]], [V[1]], [V[2]]], label: 'v', showShape: '3' })),
-            S.matrix(cp(GC, { data: blank(2, 1), label: 'A · v', showShape: '2' })),
+            S.matrix(cp(GB, { data: [[V[0]], [V[1]], [V[2]]], label: 'v', showShape: '(3)' })),
+            S.matrix(cp(GC, { data: blank(2, 1), showShape: 'A · v   (2)' })),
             side(S, 'Rows of A point right, into the answer. v points down, into the answer. Where they meet, you take a dot product.')
           ];
         }
@@ -184,8 +184,8 @@
           return [
             title(S, 'Row 0 of A · v = ' + AV[0]),
             S.matrix(cp(GA, { hl: { rows: [0], tone: 'orange' }, focus: true })),
-            S.matrix(cp(GB, { data: [[V[0]], [V[1]], [V[2]]], label: 'v', showShape: '3', hl: { cols: [0], tone: 'orange' } })),
-            S.matrix(cp(GC, { data: [[AV[0]], ['']], label: 'A · v', showShape: '2', hl: { cells: [[0, 0]], tone: 'orange' }, cellFrom: 'work' })),
+            S.matrix(cp(GB, { data: [[V[0]], [V[1]], [V[2]]], label: 'v', showShape: '(3)', hl: { cols: [0], tone: 'orange' } })),
+            S.matrix(cp(GC, { data: [[AV[0]], ['']], showShape: 'A · v   (2)', hl: { cells: [[0, 0]], tone: 'orange' }, cellFrom: 'work' })),
             S.arrow({ key: 'rowArr', from: 'A[0][2]@right', to: 'C[0][0]@left', tone: 'orange', dashed: true, gap: 6 }),
             S.arrow({ key: 'colArr', from: 'B[2][0]@bottom', to: 'C[0][0]@top', tone: 'orange', dashed: true, gap: 6 }),
             workBox(S, '1×1 + 2×0 + 3×2 = ' + AV[0]),
@@ -203,10 +203,10 @@
           return [
             title(S, 'A · v = [' + AV.join(', ') + ']'),
             S.matrix(cp(GA, { hl: { rows: [1], tone: 'orange' }, focus: true })),
-            S.matrix(cp(GB, { data: [[V[0]], [V[1]], [V[2]]], label: 'v', showShape: '3', hl: { cols: [0], tone: 'orange' } })),
-            S.matrix(cp(GC, { data: [[AV[0]], [AV[1]]], label: 'A · v', showShape: '2', hl: { cells: [[1, 0]], tone: 'orange' }, cellFrom: 'work' })),
+            S.matrix(cp(GB, { data: [[V[0]], [V[1]], [V[2]]], label: 'v', showShape: '(3)', hl: { cols: [0], tone: 'orange' } })),
+            S.matrix(cp(GC, { data: [[AV[0]], [AV[1]]], showShape: 'A · v   (2)', hl: { cells: [[1, 0]], tone: 'orange' }, cellFrom: 'work' })),
             S.arrow({ key: 'rowArr', from: 'A[1][2]@right', to: 'C[1][0]@left', tone: 'orange', dashed: true, gap: 6 }),
-            S.arrow({ key: 'colArr', from: 'B[2][0]@bottom', to: 'C[1][0]@top', tone: 'orange', dashed: true, gap: 6 }),
+            S.arrow({ key: 'colArr', from: 'B[2][0]@bottom', to: 'C[0][0]@top', tone: 'orange', dashed: true, gap: 6 }),
             workBox(S, '4×1 + 5×0 + 6×2 = ' + AV[1]),
             side(S, 'Two rows → two dot products → a 2-long answer.')
           ];
@@ -224,9 +224,9 @@
           return [
             title(S, '3 numbers in → 2 numbers out'),
             S.matrix(cp(GA, { hl: [{ rows: [0], tone: 'orange' }, { rows: [1], tone: 'accent' }] })),
-            S.matrix(cp(GB, { data: [[V[0]], [V[1]], [V[2]]], label: 'v', showShape: '3 in' })),
-            S.matrix(cp(GC, { data: [[AV[0]], [AV[1]]], label: 'A · v', showShape: '2 out' })),
-            S.box({ key: 'work', x: 540, y: 490, anchor: 'top', w: 470, h: 54, text: '(2 × 3) · (3)  →  (2)', tone: 'neutral', mono: true, size: 18, bold: true, label: 'shapes' }),
+            S.matrix(cp(GB, { data: [[V[0]], [V[1]], [V[2]]], label: 'v', showShape: '(3 in)' })),
+            S.matrix(cp(GC, { data: [[AV[0]], [AV[1]]], showShape: 'A · v   (2 out)' })),
+            S.box({ key: 'work', x: 540, y: 520, anchor: 'top', w: 470, h: 54, text: '(2 × 3) · (3)  →  (2)', tone: 'neutral', mono: true, size: 18, bold: true, label: 'shapes' }),
             side(S, 'Row 0 scored v as 7. Row 1 scored it as 16. The answer collects the scores.')
           ];
         }
@@ -369,7 +369,7 @@
             S.matrix(cp(GA, { hl: [{ rows: [0], tone: 'orange' }, { rows: [1], tone: 'accent' }] })),
             S.matrix(cp(GB, { hl: [{ cols: [0], tone: 'orange' }, { cols: [1], tone: 'purple' }] })),
             S.matrix(cp(GC, { data: C, hl: { cells: [[0, 0]], tone: 'orange' } })),
-            S.box({ key: 'work', x: 540, y: 490, anchor: 'top', w: 470, h: 54, text: '2 × 3 × 2 = 12 multiplies', tone: 'neutral', mono: true, size: 17, bold: true, label: 'cost = m × n × p' }),
+            S.box({ key: 'work', x: 540, y: 520, anchor: 'top', w: 470, h: 54, text: '2 × 3 × 2 = 12 multiplies', tone: 'neutral', mono: true, size: 17, bold: true, label: 'cost = m × n × p' }),
             side(S, 'Orange row × orange column → orange cell. Every other cell works the same way with its own row and column.')
           ];
         }
@@ -386,8 +386,8 @@
             [S.matrix(cp(GA, { hl: { rows: [i], tone: 'orange' }, focus: true })),
               S.matrix(cp(GB, { hl: { cols: [j], tone: 'orange' }, focus: true })),
               S.matrix(cp(GC, { data: C, hl: { cells: [[i, j]], tone: 'orange' } })),
-              S.arrow({ key: 'rowArr', from: 'A[' + i + '][2]@right', to: 'C[' + i + '][' + j + ']@left', tone: 'orange', dashed: true, gap: 6 }),
-              S.arrow({ key: 'colArr', from: 'B[2][' + j + ']@bottom', to: 'C[' + i + '][' + j + ']@top', tone: 'orange', dashed: true, gap: 6 }),
+              S.arrow({ key: 'rowArr', from: 'A[' + i + '][2]@right', to: 'C[' + i + '][0]@left', tone: 'orange', dashed: true, gap: 6 }),
+              S.arrow({ key: 'colArr', from: 'B[2][' + j + ']@bottom', to: 'C[0][' + j + ']@top', tone: 'orange', dashed: true, gap: 6 }),
               workBox(S, work(A, B, i, j), { label: 'row ' + i + ' · column ' + j }),
               side(S, 'Each cell of C is clickable. Pick one, predict its value, then check.')]);
         },
@@ -419,7 +419,7 @@
             S.matrix(cp(GB, { hl: { cols: [0], tone: 'orange' }, focus: true })),
             S.matrix(cp(GC, { data: C, hl: { cols: [0], tone: 'orange' }, focus: true })),
             S.arrow({ key: 'colArr', from: 'B[2][0]@bottom', to: 'C[0][0]@top', tone: 'orange', dashed: true, gap: 6 }),
-            S.box({ key: 'work', x: 540, y: 490, anchor: 'top', w: 470, h: 54, text: 'A · [1, 0, 2] = [' + col(C, 0).join(', ') + ']', tone: 'orange', mono: true, size: 17, bold: true, label: 'the matrix × vector from chapter 2' }),
+            S.box({ key: 'work', x: 540, y: 520, anchor: 'top', w: 470, h: 54, text: 'A · [1, 0, 2] = [' + col(C, 0).join(', ') + ']', tone: 'orange', mono: true, size: 17, bold: true, label: 'the matrix × vector from chapter 2' }),
             side(S, 'The orange column of B goes in; the orange column of C comes out. Repeat for column 1.')
           ];
         }
@@ -470,11 +470,11 @@
           '<div class="formula">(3 × 4) · (4 × 2) → (3 × 2)</div>' +
           '<p>Inner 4 = 4 ✓. The answer <span class="c-green">Q</span> has one row per token — every token got transformed from 4 numbers to 2, by the <i>same</i> weights, in one operation.</p>',
         scene: function (S) {
-          var GQ = { key: 'Qm', x: 600, y: 330, data: Q, cell: 52, cellH: 38, digits: 1, tone: 'green', label: 'Q = X · W_q', showShape: true };
+          var GQ = { key: 'Qm', x: 600, y: 330, data: Q, cell: 52, cellH: 38, digits: 1, tone: 'green', showShape: 'Q = X · W_q   (3 × 2)' };
           return [
             title(S, 'X (3 × 4) · W_q (4 × 2) = Q (3 × 2)'),
-            S.matrix({ key: 'X', x: 288, y: 330, data: X, cell: 52, cellH: 38, digits: 1, tone: 'accent', label: 'X', rowLabels: ['the', 'cat', 'sat'], showShape: true }),
-            S.matrix({ key: 'Wq', x: 600, y: 112, data: WQ, cell: 52, cellH: 38, digits: 0, tone: 'purple', label: 'W_q (learned)', showShape: true }),
+            S.matrix({ key: 'X', x: 288, y: 330, data: X, cell: 52, cellH: 38, digits: 1, tone: 'accent', rowLabels: ['the', 'cat', 'sat'], showShape: 'X   (3 × 4)' }),
+            S.matrix({ key: 'Wq', x: 600, y: 88, data: WQ, cell: 52, cellH: 38, digits: 0, tone: 'purple', label: 'W_q (learned)', showShape: true }),
             S.matrix(GQ),
             S.text({ key: 'side', x: 40, y: 120, w: 230, cls: 'wrap neutraltext', size: 14, text: 'Same layout as before: X\'s rows point right, W\'s columns point down, Q collects the dot products.' })
           ];
@@ -487,11 +487,11 @@
           '<div class="formula">' + work(X, WQ, 1, 0, 1) + '</div>' +
           '<p>It is the same row-times-column recipe as with A and B, just with 4-long rows instead of 3. These Q values are the ones the self-attention lesson starts from.</p>',
         scene: function (S) {
-          var GQ = { key: 'Qm', x: 600, y: 330, data: Q, cell: 52, cellH: 38, digits: 1, tone: 'green', label: 'Q = X · W_q', showShape: true, hl: { cells: [[1, 0]], tone: 'orange' } };
+          var GQ = { key: 'Qm', x: 600, y: 330, data: Q, cell: 52, cellH: 38, digits: 1, tone: 'green', showShape: 'Q = X · W_q   (3 × 2)', hl: { cells: [[1, 0]], tone: 'orange' } };
           return [
             title(S, 'Q[1][0] = "cat" · column 0 of W_q = ' + f(Q[1][0], 1)),
-            S.matrix({ key: 'X', x: 288, y: 330, data: X, cell: 52, cellH: 38, digits: 1, tone: 'accent', label: 'X', rowLabels: ['the', 'cat', 'sat'], showShape: true, hl: { rows: [1], tone: 'orange' }, focus: true }),
-            S.matrix({ key: 'Wq', x: 600, y: 112, data: WQ, cell: 52, cellH: 38, digits: 0, tone: 'purple', label: 'W_q (learned)', showShape: true, hl: { cols: [0], tone: 'orange' }, focus: true }),
+            S.matrix({ key: 'X', x: 288, y: 330, data: X, cell: 52, cellH: 38, digits: 1, tone: 'accent', rowLabels: ['the', 'cat', 'sat'], showShape: 'X   (3 × 4)', hl: { rows: [1], tone: 'orange' }, focus: true }),
+            S.matrix({ key: 'Wq', x: 600, y: 88, data: WQ, cell: 52, cellH: 38, digits: 0, tone: 'purple', label: 'W_q (learned)', showShape: true, hl: { cols: [0], tone: 'orange' }, focus: true }),
             S.matrix(GQ),
             S.arrow({ key: 'rowArr', from: 'X[1][3]@right', to: 'Qm[1][0]@left', tone: 'orange', dashed: true, gap: 6 }),
             S.arrow({ key: 'colArr', from: 'Wq[3][0]@bottom', to: 'Qm[0][0]@top', tone: 'orange', dashed: true, gap: 6 }),
@@ -511,9 +511,9 @@
         scene: function (S) {
           return [
             title(S, 'Three tokens, one multiplication'),
-            S.matrix({ key: 'X', x: 288, y: 330, data: X, cell: 52, cellH: 38, digits: 1, tone: 'accent', label: 'X', rowLabels: ['the', 'cat', 'sat'], showShape: true, hl: [{ rows: [0], tone: 'orange' }, { rows: [1], tone: 'pink' }, { rows: [2], tone: 'teal' }] }),
-            S.matrix({ key: 'Wq', x: 600, y: 112, data: WQ, cell: 52, cellH: 38, digits: 0, tone: 'purple', label: 'W_q (learned)', showShape: true }),
-            S.matrix({ key: 'Qm', x: 600, y: 330, data: Q, cell: 52, cellH: 38, digits: 1, tone: 'green', label: 'Q = X · W_q', showShape: true, hl: [{ rows: [0], tone: 'orange' }, { rows: [1], tone: 'pink' }, { rows: [2], tone: 'teal' }] }),
+            S.matrix({ key: 'X', x: 288, y: 330, data: X, cell: 52, cellH: 38, digits: 1, tone: 'accent', rowLabels: ['the', 'cat', 'sat'], showShape: 'X   (3 × 4)', hl: [{ rows: [0], tone: 'orange' }, { rows: [1], tone: 'pink' }, { rows: [2], tone: 'teal' }] }),
+            S.matrix({ key: 'Wq', x: 600, y: 88, data: WQ, cell: 52, cellH: 38, digits: 0, tone: 'purple', label: 'W_q (learned)', showShape: true }),
+            S.matrix({ key: 'Qm', x: 600, y: 330, data: Q, cell: 52, cellH: 38, digits: 1, tone: 'green', showShape: 'Q = X · W_q   (3 × 2)', hl: [{ rows: [0], tone: 'orange' }, { rows: [1], tone: 'pink' }, { rows: [2], tone: 'teal' }] }),
             S.box({ key: 'work', x: 470, y: 526, anchor: 'top', w: 560, h: 48, text: 'toy: 3 × 4 × 2 = 24   ·   real: ≈ ' + f(2048 * 4096 * 4096 / 1e9, 1) + ' billion', tone: 'neutral', mono: true, size: 15, bold: true }),
             S.text({ key: 'side', x: 40, y: 120, w: 230, cls: 'wrap neutraltext', size: 14, text: 'Each coloured row of X produces the matching row of Q. All three rows are computed in the same operation.' })
           ];

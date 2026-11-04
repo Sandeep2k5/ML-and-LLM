@@ -319,8 +319,8 @@
         scene: function (S) {
           return [title(S, '"$2[0].id" — fill in from step 2 later'), goal(S),
             S.code({ key: 'pj', x: 40, y: 124, w: 560, h: 330, title: 'planner output — plan v1', lang: 'json', code: PLAN_JSON, size: 12.5, hl: [7, 8, 9] }),
-            S.token({ key: 'ph', x: 800, y: 220, anchor: 'center', tone: 'orange', size: 16, text: '"$2[0].id"' }),
-            S.token({ key: 'ph2', x: 800, y: 300, anchor: 'center', tone: 'teal', size: 16, text: '"r_101"', sub: 'after step 2 has run' }),
+            S.token({ key: 'ph', x: 800, y: 190, anchor: 'center', tone: 'orange', size: 16, text: '"$2[0].id"' }),
+            S.token({ key: 'ph2', x: 800, y: 340, anchor: 'center', tone: 'teal', size: 16, text: '"r_101"', sub: 'after step 2 has run' }),
             S.arrow({ key: 'pha', from: 'ph', to: 'ph2', tone: 'teal', label: 'executor substitutes' })];
         }
       },
@@ -448,12 +448,12 @@
       {
         chapter: 'When a step fails',
         title: 'Repair only what broke',
-        text: '<p>The replanner keeps everything the user asked for — 2 people, 7pm, near the Louvre, no rain — and changes the one thing that failed: the restaurant. Step 2 already found a second option, so plan v3 is:</p>' +
+        text: '<p>The replanner keeps everything the user asked for — 2 people, 7pm, near the Louvre, no rain — and changes the one thing that failed: the restaurant. Step 2 already found a second option, so the repaired plan (v2 of this run) is:</p>' +
           '<ul><li>#4′ <code>book_table("r_202", "19:00", 2)</code>;</li><li>#5 reply, unchanged.</li></ul>' +
           '<p>Steps 1–3 are not rerun. Their results are still valid, and redoing them would waste calls (and could change the forecast under it).</p>',
         scene: function (S) {
-          return [title(S, 'Plan v3 — swap in r_202, keep the rest', 'orange'), goal(S)].concat(board(S, {
-            llm: 3, tools: 3, active: 'replan', planTitle: 'plan v3', st: { 1: 'done', 2: 'done', 3: 'done', 4: 'new' },
+          return [title(S, 'Plan v2 — swap in r_202, keep the rest', 'orange'), goal(S)].concat(board(S, {
+            llm: 3, tools: 3, active: 'replan', planTitle: 'plan v2', st: { 1: 'done', 2: 'done', 3: 'done', 4: 'new' },
             text: { 4: ['4\u2032 · book_table', 'r_202, 19:00, 2 people'] },
             res: { 1: R1D, 2: R2, 3: ['10% rain:\ncarry on', 'green'], 4: ['error:\nfully booked', 'red'] } }))
             .concat([S.arrow({ key: 'rpa', from: 'replan@right', to: 's4@left', tone: 'orange', flow: true })]);
@@ -467,7 +467,7 @@
           '<div class="note">Telling the user what changed matters. The plan was repaired on their behalf; they should not discover the different restaurant at the door.</div>',
         scene: function (S) {
           return [title(S, 'Dry day with a failure: 4 LLM calls, 4 tool calls', 'green'), goal(S)].concat(board(S, {
-            llm: 4, tools: 4, planTitle: 'plan v3', st: { 1: 'done', 2: 'done', 3: 'done', 4: 'done', 5: 'done' },
+            llm: 4, tools: 4, planTitle: 'plan v2', st: { 1: 'done', 2: 'done', 3: 'done', 4: 'done', 5: 'done' },
             text: { 4: ['4\u2032 · book_table', 'r_202, 19:00, 2 people'] },
             res: { 1: R1D, 2: R2, 3: ['10% rain:\ncarry on', 'green'], 4: ['confirmed\nBK-7732', 'green'], 5: ['"…full, so I booked\nChez Marcel"', 'green'] } }));
         }
