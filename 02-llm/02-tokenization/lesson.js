@@ -377,10 +377,10 @@
           return [
             title('The corpus, as 7 distinct words with counts'),
             wordsArea('whole'),
-            S.box({ key: 'corp', x: 700, y: 275, anchor: 'center', w: 460, h: 110, tone: 'accent', size: 15, mono: true, label: 'corpus.txt (14 words)',
+            S.box({ key: 'corp', x: 750, y: 275, anchor: 'center', w: 400, h: 110, tone: 'accent', size: 15, mono: true, label: 'corpus.txt (14 words)',
               text: 'the cat sat on the mat\nthe dog sat on the mat\nthe cat ran' }),
             S.arrow({ key: 'cpa', from: 'corp@left', to: 'wreg@right', tone: 'accent', label: 'split + count', labelDy: -14 }),
-            S.text({ key: 'note', x: 700, y: 380, anchor: 'top', w: 440, cls: 'wrap center neutraltext', size: 14, text: 'Counting first is just an efficiency trick: "the" × 5 is processed once, then weighted by 5.' })
+            S.text({ key: 'note', x: 750, y: 380, anchor: 'top', w: 440, cls: 'wrap center neutraltext', size: 14, text: 'Counting first is just an efficiency trick: "the" × 5 is processed once, then weighted by 5.' })
           ];
         }
       },
