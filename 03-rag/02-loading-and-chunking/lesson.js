@@ -161,10 +161,10 @@
     }
     flushRun();
     return S.html({
-      key: 'txt', x: 50, y: opts.y || 66, w: 900, h: opts.h || 240,
+      key: 'txt', x: 50, y: opts.y || 66, w: 900, h: opts.h || 252,
       html: '<div style="font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--t-teal);margin-bottom:6px">' +
         esc(opts.head || ('HANDBOOK.PDF · PAGE 2 · CLEAN TEXT · ' + L + ' CHARACTERS')) + '</div>' +
-        '<div style="font-family:var(--mono);font-size:14px;line-height:1.7;white-space:pre-wrap;color:var(--fg)">' + h + '</div>'
+        '<div style="font-family:var(--mono);font-size:13px;line-height:1.55;white-space:pre-wrap;color:var(--fg)">' + h + '</div>'
     });
   }
   /* chunk cards under the text panel */
@@ -525,7 +525,7 @@
           var cutw = rs.filter(cutsWord).length;
           return [
             title('Fixed-size chunking, live'),
-            textPanel(rs, { head: 'SIZE ' + size + ' · OVERLAP ' + ov + ' → ' + rs.length + ' CHUNKS', h: 236 }),
+            textPanel(rs, { head: 'SIZE ' + size + ' · OVERLAP ' + ov + ' → ' + rs.length + ' CHUNKS', h: 262 }),
             S.html({
               key: 'ui', x: 50, y: 340, w: 430, h: 150,
               html: '<div style="font-size:14px;font-weight:600;margin-bottom:4px">chunk_size = <span id="csv">80</span> characters</div>' +
