@@ -107,6 +107,9 @@ body {
 a { color: var(--t-accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 code, pre, kbd { font-family: var(--mono); }
+/* JetBrains Mono draws "<|", "|>", "->", "!=" etc. as ligature glyphs, which hides the
+   real characters of tokens like <|user|>. Code and tokens must show what is typed. */
+code, pre, kbd, .mono, .lv-token, .lv-code, .lv-matrix, .lv-doc-txt { font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; }
 kbd {
   display: inline-block; padding: 1px 6px; font-size: .82em;
   border: 1px solid var(--border); border-bottom-width: 2px;
