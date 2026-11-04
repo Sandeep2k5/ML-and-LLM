@@ -130,7 +130,6 @@
     return out.concat(extra || []);
   }
 
-  var TSTEPS = {};
   function tempScene(T, ttl, extraNote) {
     var p = softmax(Z, T);
     var top = p.indexOf(Math.max.apply(null, p));
@@ -362,13 +361,11 @@
           '<p>Greedy throws all of that away. <span class="term">Sampling</span> respects it: choose at random, with each token\'s chance equal to its bar. Roll the dice 1000 times and "mat" comes out about 475 times, "dog" about 193.</p>' +
           '<p>That is why your chatbot gives a different answer when you hit "regenerate". The rest of the lesson is about controlling that randomness.</p>',
         scene: function () {
-          var others = NAT.filter(function (i) { return i !== 5; });
           return [
             title(pct(1 - P1[5]) + ' of the probability is NOT on "mat"'),
             S.box({ key: 'rule', x: 760, y: 75, anchor: 'center', w: 300, h: 44, text: 'mat ' + pct(P1[5]) + '   ·   others ' + pct(1 - P1[5]), mono: true, bold: true, tone: 'accent' })
           ].concat(dist({ probs: P1, hl: [5], tone: 'accent', label: 'p = softmax(z)' }))
-            .concat([note('Greedy picks mat 100% of the time. Sampling picks it ' + pct(P1[5]) + ' of the time — exactly what the model believes.', 500)])
-            .concat(others.length ? [] : []);
+            .concat([note('Greedy picks mat 100% of the time. Sampling picks it ' + pct(P1[5]) + ' of the time — exactly what the model believes.', 500)]);
         }
       },
 
@@ -455,7 +452,7 @@
           '<p>Temperature cannot fix this without also squashing the good alternatives. So we cut the tail off directly.</p>',
         scene: function () {
           return [title('Unlikely tokens add up: ' + pct(TAIL_MASS) + ' in the red tail')]
-            .concat(dist({ probs: P1, hl: TAIL, label: 'p at T = 1' }).map(function (a) { return a; }))
+            .concat(dist({ probs: P1, hl: TAIL, label: 'p at T = 1' }))
             .concat([
               S.text({ key: 'tailnote', x: 500, y: 490, anchor: 'top', text: '0.0214 + 0.0431 + 0.0353 = ' + f4(TAIL_MASS), size: 15, mono: true, bold: true, tone: 'red' })
             ]);
