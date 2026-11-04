@@ -120,7 +120,7 @@
       '<line x1="230" y1="420" x2="230" y2="20" stroke="var(--border)" stroke-dasharray="3 4"/>' +
       '<line x1="40" y1="230" x2="430" y2="230" stroke="var(--border)" stroke-dasharray="3 4"/>' +
       '<text x="430" y="458" text-anchor="end" font-size="13" fill="var(--muted)">time off →</text>' +
-      '<text x="14" y="20" text-anchor="end" font-size="13" fill="var(--muted)" transform="rotate(-90 14 20)">IT →</text>' +
+      '<text x="48" y="14" text-anchor="start" font-size="13" fill="var(--muted)">↑ IT</text>' +
       '<text x="36" y="438" text-anchor="end" font-size="12" fill="var(--muted)">0</text>' +
       '<text x="230" y="438" text-anchor="middle" font-size="12" fill="var(--muted)">0.5</text>' +
       '<text x="420" y="438" text-anchor="middle" font-size="12" fill="var(--muted)">1.0</text>' +
@@ -308,7 +308,7 @@
           for (var i = 0; i < TOKS.length; i++) {
             out.push(S.token({ key: 'tk' + i, x: 520, y: 170 + i * 70, anchor: 'center', text: TOKS[i], tone: 'accent', size: 15, from: 'ch0', delay: i * 80 }));
           }
-          out.push(S.arrow({ key: 'a1', from: 'ch0', to: 'inside', tone: 'teal', flow: true }));
+          out.push(S.arrow({ key: 'a1', from: 'ch0@right', to: 'inside@left', tone: 'teal', flow: true }));
           out.push(note('Four tokens instead of sixteen, so every number fits on screen. The arithmetic is identical for any length.', 530, 760));
           return out;
         }
@@ -834,6 +834,7 @@
             S.box({ key: 'mB', x: 350, y: 340, w: 230, h: 64, text: 'question embedded\nwith model B', tone: 'accent', bold: true }),
             S.box({ key: 'bad', x: 640, y: 340, w: 300, h: 64, text: 'scores are noise', tone: 'red', bold: true, size: 16 }),
             S.arrow({ key: 'x1', from: 'mB', to: 'bad', tone: 'red' }),
+            S.arrow({ key: 'x2', points: ['mA@bottom', [185, 430], [790, 430], 'bad@bottom'], tone: 'red' }),
             note('Neither mistake raises an error. Retrieval just gets worse — so evaluate it (lesson 07).', 470)
           ];
         }
